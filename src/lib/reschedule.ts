@@ -43,9 +43,22 @@ export function rescheduleWeek(
   /** Earliest day that may be used, for a week already under way. */
   fromDay = 1
 ): Placement[] {
-  const days = [...new Set(preferredDays)].filter(d => d >= fromDay).sort((a, b) => a - b);
-  const ordered = [...sessions].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
-  if (days.length === 0) return ordered.map(s => ({ id: s.id, dropped: true }));
+  // A race is a date in the world, not a slot in a week. It never moves and is
+  // never dropped — and the day it falls on is taken, so nothing else is put
+  // there. Treated as an ordinary session it was caught by the long-run rule
+  // below and sent to the athlete's long-run day: saving preferences to change
+  // a goal time moved a Saturday race to the Sunday, three weeks out.
+  const provas = sessions.filter(s => s.sessionType === "RACE");
+  const diasDeProva = new Set(provas.map(s => s.dayOfWeek));
+  const fixas: Placement[] = provas.map(s => ({ id: s.id, dayOfWeek: s.dayOfWeek }));
+
+  const days = [...new Set(preferredDays)]
+    .filter(d => d >= fromDay && !diasDeProva.has(d))
+    .sort((a, b) => a - b);
+  const ordered = [...sessions]
+    .filter(s => s.sessionType !== "RACE")
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+  if (days.length === 0) return [...fixas, ...ordered.map(s => ({ id: s.id, dropped: true as const }))];
 
   const keep = [...ordered]
     .sort((a, b) => priority(b.sessionType) - priority(a.sessionType) || a.dayOfWeek - b.dayOfWeek)
@@ -61,7 +74,7 @@ export function rescheduleWeek(
   };
 
   // The long run claims its day first, and may displace whoever is there.
-  const long = toPlace.find(s => s.sessionType === "LONG" || s.sessionType === "RACE");
+  const long = toPlace.find(s => s.sessionType === "LONG");
   const longDay = long ? (days.includes(longRunDay) ? longRunDay : days[days.length - 1]) : null;
   if (long && longDay !== null) place(long, longDay);
 
@@ -106,6 +119,7 @@ export function rescheduleWeek(
   }
 
   return [
+    ...fixas,
     ...toPlace.map(s => {
       const day = dayOf(byDay, s.id);
       return day === null ? { id: s.id, dropped: true as const } : { id: s.id, dayOfWeek: day };

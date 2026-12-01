@@ -111,3 +111,44 @@ describe("rescheduleWeek", () => {
     expect(dayOf(out, "terceiro")).toBe(6);
   });
 });
+
+describe("uma prova nunca se mexe", () => {
+  // O caso real: prova ao sábado (d6), dia de longo ao domingo (d7). Guardar
+  // as preferências levou a prova para domingo, porque a regra do treino longo
+  // apanhava também as sessões RACE.
+  const semanaDeProva: SessionToPlace[] = [
+    { id: "seg", sessionType: "EASY", dayOfWeek: 1 },
+    { id: "qua", sessionType: "INTERVALS", dayOfWeek: 3 },
+    { id: "qui", sessionType: "RECOVERY", dayOfWeek: 4 },
+    { id: "sex", sessionType: "EASY", dayOfWeek: 5 },
+    { id: "prova", sessionType: "RACE", dayOfWeek: 6 },
+  ];
+
+  it("fica no dia dela, mesmo com o dia de longo a seguir", () => {
+    const out = rescheduleWeek(semanaDeProva, [1, 3, 4, 6, 7], 7);
+    expect(dayOf(out, "prova")).toBe(6);
+  });
+
+  it("não é cancelada quando há mais sessões do que dias", () => {
+    // Antes podia cair fora do orçamento de dias como qualquer outra.
+    const out = rescheduleWeek(semanaDeProva, [6, 7], 7);
+    expect(dayOf(out, "prova")).toBe(6);
+    expect(out.find(p => p.id === "prova")).not.toHaveProperty("dropped");
+  });
+
+  it("ninguém mais é posto no dia da prova", () => {
+    const out = rescheduleWeek(semanaDeProva, [1, 3, 4, 6, 7], 7);
+    const noDia6 = out.filter(p => "dayOfWeek" in p && p.dayOfWeek === 6);
+    expect(noDia6).toHaveLength(1);
+    expect(noDia6[0].id).toBe("prova");
+  });
+
+  it("o treino longo continua a ir para o dia de longo", () => {
+    // A correção não podia partir a regra que ela atravessa.
+    const comLongo: SessionToPlace[] = [
+      { id: "seg", sessionType: "EASY", dayOfWeek: 1 },
+      { id: "longo", sessionType: "LONG", dayOfWeek: 3 },
+    ];
+    expect(dayOf(rescheduleWeek(comLongo, [1, 3, 7], 7), "longo")).toBe(7);
+  });
+});
