@@ -69,7 +69,7 @@ function FeaturedActivity({ activity }: { activity: Activity }) {
               <p className="font-semibold text-[var(--text-primary)] text-base leading-tight">
                 {activity.name ?? sportLabels[activity.sport]}
               </p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 capitalize">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 first-letter:uppercase">
                 {format(new Date(activity.date), "EEEE, d 'de' MMMM", { locale: pt })}
               </p>
             </div>

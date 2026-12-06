@@ -82,7 +82,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
                 {activity.name ?? sportLabels[activity.sport]}
               </h1>
-              <p className="text-[var(--text-muted)] text-sm capitalize">
+              <p className="text-[var(--text-muted)] text-sm first-letter:uppercase">
                 {format(new Date(activity.date), "EEEE, d 'de' MMMM yyyy 'às' HH:mm", { locale: pt })}
               </p>
             </div>

@@ -110,27 +110,35 @@ export default async function PlanPage() {
         ) : (
           <div>
             {/* Plan header */}
-            <div className="flex items-start justify-between mb-8 gap-4">
-              <div>
-                <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-1">Plano ativo</p>
-                <h1 className="text-2xl font-bold text-[var(--text-primary)]">{plan.event.name}</h1>
-                <p className="text-[var(--text-muted)] text-sm mt-1 capitalize">
-                  {format(new Date(plan.event.date), "d 'de' MMMM yyyy", { locale: pt })}
-                  {" · "}{plan.totalWeeks} semanas
-                </p>
-                {plan.coachNotes && (
-                  <p className="mt-3 text-[var(--text-secondary)] text-sm leading-relaxed max-w-2xl">{plan.coachNotes}</p>
-                )}
+            {/* On a phone the title and the actions cannot share a row: the
+                actions are shrink-0, so the race name was the only thing that
+                could give, and "São Silvestre de Coimbra" came out one word per
+                line. Below sm they stack, and the actions sit in a row of their
+                own. The coach's notes are no longer inside the title column —
+                full width, they read as a paragraph instead of a ribbon. */}
+            <div className="mb-8">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-1">Plano ativo</p>
+                  <h1 className="text-2xl font-bold text-[var(--text-primary)]">{plan.event.name}</h1>
+                  <p className="text-[var(--text-muted)] text-sm mt-1 first-letter:uppercase">
+                    {format(new Date(plan.event.date), "d 'de' MMMM yyyy", { locale: pt })}
+                    {" · "}{plan.totalWeeks} semanas
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end sm:gap-2 sm:shrink-0">
+                  <Link href="/dashboard/plan/edit" className="btn-secondary text-sm py-2">
+                    Editar preferências
+                  </Link>
+                  <ArchivePlan planId={plan.id} />
+                  <Link href="/dashboard/plans" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-xs transition-colors">
+                    Histórico de planos →
+                  </Link>
+                </div>
               </div>
-              <div className="flex flex-col items-end gap-2 shrink-0">
-                <Link href="/dashboard/plan/edit" className="btn-secondary text-sm py-2">
-                  Editar preferências
-                </Link>
-                <ArchivePlan planId={plan.id} />
-                <Link href="/dashboard/plans" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-xs transition-colors">
-                  Histórico de planos →
-                </Link>
-              </div>
+              {plan.coachNotes && (
+                <p className="mt-4 text-[var(--text-secondary)] text-sm leading-relaxed max-w-2xl">{plan.coachNotes}</p>
+              )}
             </div>
 
             {/* Weeks — current + future first, past weeks at the bottom */}

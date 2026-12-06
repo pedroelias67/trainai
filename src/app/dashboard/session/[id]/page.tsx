@@ -65,18 +65,22 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
       <main className="max-w-3xl mx-auto px-6 py-8 space-y-5">
         {/* Session header */}
         <div className="card">
-          <div className="flex items-start justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">{sportIcons[session.sport]}</span>
-              <div>
+          {/* Export button and type badge used to sit opposite the title with
+              nothing stopping them from squeezing it, so on a phone the name
+              broke across three lines and the badge overflowed the card. They
+              stack below sm, and the right-hand group no longer shrinks. */}
+          <div className="flex flex-col gap-3 mb-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="text-3xl shrink-0">{sportIcons[session.sport]}</span>
+              <div className="min-w-0">
                 <h1 className="text-xl font-bold text-[var(--text-primary)]">{session.name}</h1>
-                <p className="text-[var(--text-muted)] text-sm capitalize">
+                <p className="text-[var(--text-muted)] text-sm first-letter:uppercase">
                   {format(new Date(session.date), "EEEE, d 'de' MMMM", { locale: pt })}
                   {" · "}{session.week.plan.event.name}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <WorkoutExportButton sessionId={session.id} weekId={session.weekId} />
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${sessionTypeColors[session.sessionType] ?? "bg-zinc-500/10 text-[var(--text-secondary)] border-zinc-500/20"}`}>
                 {sessionTypeLabel(session.sessionType)}

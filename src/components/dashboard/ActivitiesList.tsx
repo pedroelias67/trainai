@@ -57,7 +57,7 @@ export default function ActivitiesList({ activities }: { activities: Activity[] 
               <p className="font-medium text-[var(--text-primary)] text-sm truncate">
                 {activity.name ?? sportLabels[activity.sport]}
               </p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5 capitalize">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5 first-letter:uppercase">
                 {format(new Date(activity.date), "EEEE, d 'de' MMMM yyyy", { locale: pt })}
               </p>
             </div>

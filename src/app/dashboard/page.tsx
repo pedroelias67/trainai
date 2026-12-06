@@ -246,7 +246,7 @@ export default async function DashboardPage() {
                 <div className="flex items-center justify-between mb-5">
                   <div>
                     <h2 className="font-bold text-[var(--text-primary)] text-lg">Hoje</h2>
-                    <p className="text-[var(--text-muted)] text-xs mt-0.5 capitalize">
+                    <p className="text-[var(--text-muted)] text-xs mt-0.5 first-letter:uppercase">
                       {format(new Date(), "EEEE, d 'de' MMMM", { locale: pt })}
                     </p>
                   </div>
@@ -341,7 +341,7 @@ export default async function DashboardPage() {
                 <div className="absolute inset-0 bg-gradient-to-br from-green-500/8 to-transparent pointer-events-none" />
                 <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-3">Evento Alvo</p>
                 <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight mb-1">{activePlan.event.name}</h3>
-                <p className="text-[var(--text-muted)] text-sm capitalize">
+                <p className="text-[var(--text-muted)] text-sm first-letter:uppercase">
                   {format(new Date(activePlan.event.date), "d 'de' MMMM yyyy", { locale: pt })}
                 </p>
                 {daysToEvent !== null && (
