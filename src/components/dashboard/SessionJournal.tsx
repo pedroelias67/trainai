@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 interface Props {
   sessionId: string;
@@ -13,6 +13,17 @@ export function SessionJournal({ sessionId, initialNote }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const caixa = useRef<HTMLTextAreaElement>(null);
+
+  // The box shows itself whenever there is no note yet — which is most
+  // sessions — and it used to carry autoFocus. So opening any workout without
+  // a note put the cursor in the journal, and the browser scrolled the journal
+  // into view: the page opened at its own bottom, past the title, the numbers
+  // and everything the athlete came to read. Focus belongs to the athlete
+  // asking to write, never to the page loading.
+  useEffect(() => {
+    if (editing) caixa.current?.focus();
+  }, [editing]);
 
   const save = useCallback(async (value: string) => {
     setSaving(true);
@@ -67,7 +78,7 @@ export function SessionJournal({ sessionId, initialNote }: Props) {
       {editing || !note ? (
         <div>
           <textarea
-            autoFocus
+            ref={caixa}
             value={note}
             onChange={(e) => handleChange(e.target.value)}
             onBlur={() => { handleBlur(); if (note) setEditing(false); }}
