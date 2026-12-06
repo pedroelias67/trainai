@@ -53,6 +53,66 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
 
   const zones = session.plannedZones as Record<string, number> | null;
 
+  // Once the session has been run, the page is about the run, not the
+  // instructions for it. The plan was six blocks above the result, so the
+  // athlete had to scroll past advice he no longer needed — and then click
+  // through to another page to see what he had actually done.
+  const feito = session.activity;
+  const zonasReais = (feito?.hrZones ?? null) as Record<string, number> | null;
+  const segundosEmZonas = zonasReais
+    ? Object.values(zonasReais).reduce((a, b) => a + (b ?? 0), 0)
+    : 0;
+
+  // "5:51/km" as a headline number is too wide for a third of a phone screen —
+  // it broke after the "k" and left an "m" on its own line. The unit belongs in
+  // the label, like km and min. Split rather than strip "/km": a swim pace is
+  // "1:45/100m" and must keep its own unit.
+  const ritmo = (p: string | null) => {
+    const [valor, unidade] = (p ?? "").split("/");
+    return { valor: valor || "—", unidade: unidade ? `min/${unidade}` : "ritmo" };
+  };
+  const ritmoFeito = ritmo(feito?.avgPace ?? null);
+  const ritmoAlvo = ritmo(session.plannedPace);
+
+  // The three numbers at the top: what was run, with the target as small print.
+  const metricas = feito
+    ? [
+        {
+          valor: feito.distance != null ? (feito.distance / 1000).toFixed(1) : "—",
+          rotulo: "km",
+          alvo: session.plannedDistance != null ? `${session.plannedDistance} previstos` : null,
+        },
+        {
+          valor: feito.duration != null ? String(Math.round(feito.duration / 60)) : "—",
+          rotulo: "min",
+          alvo: session.plannedDuration != null ? `${session.plannedDuration} previstos` : null,
+        },
+        {
+          valor: ritmoFeito.valor,
+          rotulo: ritmoFeito.unidade,
+          alvo: session.plannedPace ? `${ritmoAlvo.valor} alvo` : null,
+        },
+      ]
+    : [
+        { valor: session.plannedDistance?.toString() ?? "—", rotulo: "km planeados", alvo: null },
+        { valor: session.plannedDuration?.toString() ?? "—", rotulo: "min planeados", alvo: null },
+        { valor: ritmoAlvo.valor, rotulo: `${ritmoAlvo.unidade} alvo`, alvo: null },
+      ];
+
+  // Everything the watch recorded that we already store. All of it is filled in
+  // on every activity we have, so these boxes do not come up empty — but each
+  // is dropped rather than shown as a dash if it ever does.
+  const detalhe = feito
+    ? [
+        { rotulo: "FC média", valor: feito.avgHR ? `${feito.avgHR} bpm` : null },
+        { rotulo: "FC máxima", valor: feito.maxHR ? `${feito.maxHR} bpm` : null },
+        { rotulo: "Desnível", valor: feito.elevationGain != null ? `+${Math.round(feito.elevationGain)} m` : null },
+        { rotulo: "Cadência", valor: feito.avgCadence ? `${Math.round(feito.avgCadence)} ppm` : null },
+        { rotulo: "Calorias", valor: feito.calories ? `${feito.calories} kcal` : null },
+        { rotulo: "Carga de treino", valor: feito.trainingLoad != null ? String(Math.round(feito.trainingLoad)) : null },
+      ].filter((m): m is { rotulo: string; valor: string } => m.valor !== null)
+    : [];
+
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
       <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
@@ -89,155 +149,107 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
           </div>
 
           {/* What this kind of session is for — "Brick" and "Tempo" mean nothing
-              to someone new to the sport, and the plan is full of them. */}
-          {sessionTypeDescription(session.sessionType) && (
+              to someone new to the sport. Useless once the session is behind
+              you, so it goes into the collapsed block in that case. */}
+          {!feito && sessionTypeDescription(session.sessionType) && (
             <p className="text-xs text-[var(--text-muted)] leading-relaxed -mt-2 mb-4">
               {sessionTypeDescription(session.sessionType)}
             </p>
           )}
 
-          {/* Planned metrics */}
           <div className="grid grid-cols-3 gap-3 pt-5 border-t border-[var(--border)]">
-            <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-              <p className="text-2xl font-bold text-[var(--text-primary)]">{session.plannedDistance ?? "—"}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">km planeados</p>
-            </div>
-            <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-              <p className="text-2xl font-bold text-[var(--text-primary)]">{session.plannedDuration ?? "—"}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">min planeados</p>
-            </div>
-            <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-              <p className="text-2xl font-bold text-[var(--text-primary)]">{session.plannedPace ?? "—"}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">pace alvo</p>
-            </div>
+            {metricas.map(m => (
+              <div key={m.rotulo} className="text-center bg-[var(--bg-subtle)] rounded-xl py-3 px-1">
+                <p className="text-2xl font-bold text-[var(--text-primary)] break-words">{m.valor}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">{m.rotulo}</p>
+                {m.alvo && <p className="text-[11px] text-[var(--text-faint)] mt-1">{m.alvo}</p>}
+              </div>
+            ))}
           </div>
-
-          {/* RPE & focus */}
-          {(session.rpe || session.keyFocus) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
-              {session.rpe && (
-                <div className="bg-blue-500/5 border border-blue-500/15 rounded-xl p-3">
-                  <p className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Esforço Percebido (RPE)</p>
-                  <p className="text-sm text-[var(--text-secondary)]">{session.rpe}</p>
-                </div>
-              )}
-              {session.keyFocus && (
-                <div className="bg-purple-500/5 border border-purple-500/15 rounded-xl p-3">
-                  <p className="text-xs font-medium text-purple-400 uppercase tracking-wide mb-1">Foco Técnico</p>
-                  <p className="text-sm text-[var(--text-secondary)]">{session.keyFocus}</p>
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
-        {/* Zone distribution */}
-        {zones && (
-          <div className="card">
-            <h2 className="font-semibold text-[var(--text-primary)] mb-4">Distribuição por Zonas</h2>
-            <div className="space-y-3">
-              {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
-                const pct = zones[z] ?? 0;
-                return (
-                  <div key={z} className="flex items-center gap-3">
-                    <span className="text-xs font-medium text-[var(--text-muted)] w-6">Z{i + 1}</span>
-                    <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-2.5">
-                      <div className={`h-2.5 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-secondary)] w-10 text-right">{pct}%</span>
-                  </div>
-                );
-              })}
+        {/* ---- What was actually run. First on the page once it exists. ---- */}
+        {feito && (
+          <div className="card border-green-500/20 bg-green-500/3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="font-semibold text-[var(--text-primary)]">Atividade realizada</h2>
+              <span className="text-green-400 text-xs font-medium">✓ Concluído</span>
             </div>
+
+            {detalhe.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {detalhe.map(m => (
+                  <div key={m.rotulo} className="bg-[var(--bg-subtle)] rounded-xl py-3 px-3">
+                    <p className="text-lg font-bold text-[var(--text-primary)]">{m.valor}</p>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">{m.rotulo}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* The zones actually spent, not the ones asked for. Stored as
+                seconds per zone, so they are turned into shares here. */}
+            {zonasReais && segundosEmZonas > 0 && (
+              <div className="mt-5 pt-5 border-t border-[var(--border)]">
+                <h3 className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-3">
+                  Zonas de frequência cardíaca
+                </h3>
+                <div className="space-y-3">
+                  {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
+                    const segundos = zonasReais[z] ?? 0;
+                    const pct = Math.round((segundos / segundosEmZonas) * 100);
+                    return (
+                      <div key={z} className="flex items-center gap-3">
+                        <span className="text-xs font-medium text-[var(--text-muted)] w-6">Z{i + 1}</span>
+                        <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-2.5">
+                          <div className={`h-2.5 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-sm font-medium text-[var(--text-secondary)] w-24 text-right whitespace-nowrap">
+                          {pct}% · {Math.round(segundos / 60)}min
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <Link href={`/dashboard/activity/${feito.id}`}
+              className="mt-5 flex items-center justify-center gap-1 text-sm text-green-400 hover:text-green-300 font-medium transition-colors">
+              Ver splits, mapa e análise completa →
+            </Link>
           </div>
         )}
 
-        {/* A skeleton session has targets but no coaching yet — fetch it on arrival */}
-        {!session.mainSet && !session.cancelled && (
+        {/* ---- The plan. Reference once the session is done, so it is folded
+             away: nobody needs instructions for a run they have finished. ---- */}
+        {feito ? (
+          <details className="card group">
+            <summary className="flex items-center justify-between cursor-pointer list-none font-semibold text-[var(--text-primary)]">
+              <span>O que estava previsto</span>
+              <span className="text-[var(--text-muted)] text-sm font-normal transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="mt-5 space-y-5">
+              {sessionTypeDescription(session.sessionType) && (
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  {sessionTypeDescription(session.sessionType)}
+                </p>
+              )}
+              <PrevistoBlocks session={session} zones={zones} />
+            </div>
+          </details>
+        ) : (
+          <PrevistoBlocks session={session} zones={zones} />
+        )}
+
+        {/* A skeleton session has targets but no coaching yet — fetch it on
+            arrival. Never for a session already run: generating instructions
+            for a finished workout costs a model call and helps nobody. */}
+        {!feito && !session.mainSet && !session.cancelled && (
           <SessionDetailLoader weekId={session.weekId} />
         )}
 
-        {/* Workout structure */}
-        {session.mainSet && (
-        <div className="card space-y-5">
-          <h2 className="font-semibold text-[var(--text-primary)]">Estrutura do Treino</h2>
-
-          {session.warmup && (
-            <div className="border-l-2 border-green-500 pl-4">
-              <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-1.5">Aquecimento</p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.warmup}</p>
-            </div>
-          )}
-
-          {session.mainSet && (
-            <div className="border-l-2 border-blue-500 pl-4">
-              <p className="text-xs font-semibold text-blue-400 uppercase tracking-wide mb-1.5">Parte Principal</p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.mainSet}</p>
-            </div>
-          )}
-
-          {session.cooldown && (
-            <div className="border-l-2 border-zinc-500 pl-4">
-              <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wide mb-1.5">Arrefecimento</p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.cooldown}</p>
-            </div>
-          )}
-        </div>
-        )}
-
-        {/* Nutrition Plan */}
-        <NutritionPlan sessionId={session.id} />
-
-        {/* Coach tip */}
-        {session.coachTip && (
-          <div className="flex gap-3 p-4 rounded-2xl border border-yellow-500/20 bg-yellow-500/5">
-            <span className="text-2xl shrink-0">💡</span>
-            <div>
-              <p className="text-xs font-semibold text-yellow-400 uppercase tracking-wide mb-1">Nota do Treinador</p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.coachTip}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Completed activity */}
-        {session.activity ? (
-          <div className="card border-green-500/20 bg-green-500/3">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold text-[var(--text-primary)]">Atividade Realizada</h2>
-              <span className="text-green-400 text-xs font-medium">✓ Concluído</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {session.activity.distance && (
-                <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-                  <p className="text-xl font-bold text-[var(--text-primary)]">{(session.activity.distance / 1000).toFixed(1)}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">km</p>
-                </div>
-              )}
-              {session.activity.duration && (
-                <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-                  <p className="text-xl font-bold text-[var(--text-primary)]">{Math.round(session.activity.duration / 60)}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">min</p>
-                </div>
-              )}
-              {session.activity.avgHR && (
-                <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-                  <p className="text-xl font-bold text-[var(--text-primary)]">{session.activity.avgHR}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">bpm FC</p>
-                </div>
-              )}
-              {session.activity.avgPace && (
-                <div className="text-center bg-[var(--bg-subtle)] rounded-xl py-3">
-                  <p className="text-xl font-bold text-[var(--text-primary)]">{session.activity.avgPace}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">pace</p>
-                </div>
-              )}
-            </div>
-            <Link href={`/dashboard/activity/${session.activity.id}`}
-              className="mt-4 flex items-center justify-center gap-1 text-sm text-green-400 hover:text-green-300 font-medium transition-colors">
-              Ver análise completa + mapa →
-            </Link>
-          </div>
-        ) : (
+        {!feito && (
           <div className="text-center py-8 rounded-2xl border border-dashed border-[var(--border-hover)]">
             <p className="text-[var(--text-faint)] text-sm">Ainda sem atividade registada para este treino</p>
             <p className="text-[var(--text-faint)] text-xs mt-1">Será preenchido automaticamente após sincronização Strava</p>
@@ -261,5 +273,95 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
         <SessionJournal sessionId={session.id} initialNote={session.athleteNote ?? null} />
       </main>
     </div>
+  );
+}
+
+/**
+ * Everything the plan asked for: target zones, the structure to run, the
+ * nutrition helper and the coach's note.
+ *
+ * Shown plainly while the session is still ahead, and folded into a disclosure
+ * once it has been run — the same markup either way, so the two cannot drift.
+ */
+function PrevistoBlocks({
+  session,
+  zones,
+}: {
+  session: { id: string; weekId: string; warmup: string | null; mainSet: string | null; cooldown: string | null; coachTip: string | null; rpe: string | null; keyFocus: string | null };
+  zones: Record<string, number> | null;
+}) {
+  return (
+    <>
+      {(session.rpe || session.keyFocus) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {session.rpe && (
+            <div className="bg-blue-500/5 border border-blue-500/15 rounded-xl p-3">
+              <p className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Esforço Percebido (RPE)</p>
+              <p className="text-sm text-[var(--text-secondary)]">{session.rpe}</p>
+            </div>
+          )}
+          {session.keyFocus && (
+            <div className="bg-purple-500/5 border border-purple-500/15 rounded-xl p-3">
+              <p className="text-xs font-medium text-purple-400 uppercase tracking-wide mb-1">Foco Técnico</p>
+              <p className="text-sm text-[var(--text-secondary)]">{session.keyFocus}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {zones && (
+        <div className="card">
+          <h2 className="font-semibold text-[var(--text-primary)] mb-4">Distribuição por zonas prevista</h2>
+          <div className="space-y-3">
+            {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
+              const pct = zones[z] ?? 0;
+              return (
+                <div key={z} className="flex items-center gap-3">
+                  <span className="text-xs font-medium text-[var(--text-muted)] w-6">Z{i + 1}</span>
+                  <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-2.5">
+                    <div className={`h-2.5 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-sm font-medium text-[var(--text-secondary)] w-10 text-right">{pct}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {session.mainSet && (
+        <div className="card space-y-5">
+          <h2 className="font-semibold text-[var(--text-primary)]">Estrutura do treino</h2>
+          {session.warmup && (
+            <div className="border-l-2 border-green-500 pl-4">
+              <p className="text-xs font-semibold text-green-400 uppercase tracking-wide mb-1.5">Aquecimento</p>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.warmup}</p>
+            </div>
+          )}
+          <div className="border-l-2 border-blue-500 pl-4">
+            <p className="text-xs font-semibold text-blue-400 uppercase tracking-wide mb-1.5">Parte principal</p>
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.mainSet}</p>
+          </div>
+          {session.cooldown && (
+            <div className="border-l-2 border-zinc-500 pl-4">
+              <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wide mb-1.5">Arrefecimento</p>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.cooldown}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <NutritionPlan sessionId={session.id} />
+
+      {session.coachTip && (
+        <div className="flex gap-3 p-4 rounded-2xl border border-yellow-500/20 bg-yellow-500/5">
+          <span className="text-2xl shrink-0">💡</span>
+          <div>
+            <p className="text-xs font-semibold text-yellow-400 uppercase tracking-wide mb-1">Nota do treinador</p>
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{session.coachTip}</p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
