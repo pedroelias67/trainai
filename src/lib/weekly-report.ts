@@ -49,7 +49,7 @@ export async function generateWeekReport(weekId: string): Promise<{ created: boo
     weekNumber: week.weekNumber,
     totalWeeks: week.plan.totalWeeks,
     eventName: week.plan.event.name,
-    eventDate: week.plan.event.date.toISOString().split("T")[0],
+    eventDate: week.plan.event.date,
   });
 
   await prisma.weeklyReport.create({

@@ -4,7 +4,7 @@ import { raceGuidance } from "./race-distances";
 import { recentTrainingGuidance, type RecentTraining } from "./recent-training";
 import { secondaryRaceGuidance, upcomingRaceGuidance, type SecondaryRace } from "./secondary-races";
 import { thresholdGuidance, type ThresholdPace } from "./threshold-pace";
-import { formatWeekReview, type WeekReview } from "./week-review";
+import { dayWithWeekday, formatWeekReview, type WeekReview } from "./week-review";
 
 export const claude = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -62,7 +62,12 @@ export interface WeeklyAnalysisRequest {
   weekNumber: number;
   totalWeeks: number;
   eventName: string;
-  eventDate: string;
+  /**
+   * The date itself, not a string. Three callers each formatted it their own
+   * way and all three dropped the weekday; taking the Date leaves one place
+   * that decides how a date is written for the model.
+   */
+  eventDate: Date;
 }
 
 export async function analyzeWeekAndAdapt(request: WeeklyAnalysisRequest): Promise<{
@@ -73,7 +78,7 @@ export async function analyzeWeekAndAdapt(request: WeeklyAnalysisRequest): Promi
   const prompt = `És o melhor treinador de corrida e triatlo do mundo. Analisa com rigor científico a semana de treino do atleta e fornece feedback de nível olímpico.
 
 ATLETA: ${request.athlete.name} (Nível: ${request.athlete.fitnessLevel})
-EVENTO: ${request.eventName} em ${request.eventDate}
+EVENTO: ${request.eventName} em ${dayWithWeekday(request.eventDate)}
 SEMANA: ${request.weekNumber} de ${request.totalWeeks} (${Math.round((request.weekNumber / request.totalWeeks) * 100)}% do plano concluído)
 
 ${formatWeekReview(request.review)}

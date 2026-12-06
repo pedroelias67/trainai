@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatWeekReview, reviewWeek, type ActivityRow, type PlannedRow } from "@/lib/week-review";
+import { dayWithWeekday, formatWeekReview, reviewWeek, type ActivityRow, type PlannedRow } from "@/lib/week-review";
 
 // A semana real de 16 a 22 de novembro de 2026, que deu origem a isto.
 const sessao = (over: Partial<PlannedRow>): PlannedRow => ({
@@ -108,5 +108,30 @@ describe("formatWeekReview", () => {
   it("omite a secção de extras quando não há nenhum", () => {
     const t = formatWeekReview(reviewWeek([sessao({ completed: true, activityId: "a1" })], [atividade({ id: "a1" })]));
     expect(t).not.toContain("FORA DO PLANO");
+  });
+});
+
+describe("dayWithWeekday", () => {
+  // A análise de 6 de dezembro de 2026 recebeu a data da prova como
+  // "2026-12-12" e escreveu "sábado ou domingo — assumindo domingo dado o
+  // nome", montando depois a semana da prova à volta do dia errado.
+  it("diz o dia da semana, para não ser adivinhado", () => {
+    expect(dayWithWeekday(new Date("2026-12-12T00:00:00Z"))).toBe("sábado, 2026-12-12");
+  });
+
+  it("lê o dia em UTC, como o resto da grelha do plano", () => {
+    // Meia-noite UTC continua a ser sábado, e não sexta de madrugada nalgum
+    // fuso: a grelha do plano é toda UTC e esta data tem de concordar com ela.
+    expect(dayWithWeekday(new Date("2026-12-12T00:00:00Z"))).toContain("sábado");
+    expect(dayWithWeekday(new Date("2026-12-12T23:59:59Z"))).toContain("sábado");
+  });
+
+  it("cobre a semana inteira", () => {
+    const dias = ["07", "08", "09", "10", "11", "12", "13"].map(d =>
+      dayWithWeekday(new Date(`2026-12-${d}T00:00:00Z`)).split(",")[0]);
+    expect(dias).toEqual([
+      "segunda-feira", "terça-feira", "quarta-feira",
+      "quinta-feira", "sexta-feira", "sábado", "domingo",
+    ]);
   });
 });

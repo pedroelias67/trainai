@@ -73,7 +73,16 @@ export type WeekReview = {
   extra: ExtraActivity[];
 };
 
-const dia = (d: Date) => `${DIAS[d.getUTCDay()]}, ${d.toISOString().slice(0, 10)}`;
+/**
+ * A date written as the model should read it: "sábado, 2026-12-12".
+ *
+ * The weekday is not decoration. Handed the race date as a bare "2026-12-12",
+ * the analysis wrote "sábado ou domingo — assumindo domingo dado o nome" and
+ * then laid the whole race week out around the wrong day, contradicting the
+ * calendar the athlete had in front of him. A date with no weekday invites a
+ * guess, and the guess reaches the athlete's inbox.
+ */
+export const dayWithWeekday = (d: Date) => `${DIAS[d.getUTCDay()]}, ${d.toISOString().slice(0, 10)}`;
 
 function trabalho(a: ActivityRow): DoneWork {
   return {
@@ -96,7 +105,7 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
       const feita = s.activityId ? porId.get(s.activityId) : undefined;
       if (feita) usadas.add(feita.id);
       return {
-        day: dia(s.date),
+        day: dayWithWeekday(s.date),
         sessionType: s.sessionType,
         name: s.name,
         sport: s.sport,
@@ -114,7 +123,7 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
   const extra = activities
     .filter(a => !usadas.has(a.id))
     .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .map(a => ({ day: dia(a.date), sport: a.sport, name: a.name ?? a.sport, ...trabalho(a) }));
+    .map(a => ({ day: dayWithWeekday(a.date), sport: a.sport, name: a.name ?? a.sport, ...trabalho(a) }));
 
   return { sessions: revistas, extra };
 }

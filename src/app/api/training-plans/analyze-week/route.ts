@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     weekNumber: week.weekNumber,
     totalWeeks: week.plan.totalWeeks,
     eventName: week.plan.event.name,
-    eventDate: week.plan.event.date.toISOString().split("T")[0],
+    eventDate: week.plan.event.date,
   });
 
   // Save analysis to the week
