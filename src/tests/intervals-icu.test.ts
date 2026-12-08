@@ -14,6 +14,8 @@ import {
   retargetToPace,
   type PlannedSession,
   nameForWatch,
+  raceStepsOnly,
+  type WorkoutBlock,
 } from "@/lib/intervals-icu";
 
 const base: PlannedSession = {
@@ -477,5 +479,146 @@ describe("nameForWatch", () => {
 
   it("nunca devolve um nome vazio", () => {
     expect(nameForWatch("[Adaptado]")).toBe("[Adaptado]");
+  });
+});
+
+describe("raceStepsOnly", () => {
+  // A estrutura real do evento de 12 de dezembro de 2026: 13.2 km, dos quais
+  // 10 são a prova. Enviado inteiro, o relógio pede o aquecimento depois do
+  // tiro de partida e a atividade que chega ao Strava é uma só, de 13 km a
+  // ritmo misturado — nenhum recorde pessoal aos 10 km seria detetado.
+  const PROVA: WorkoutBlock[] = [
+    {
+      name: "Aquecimento",
+      steps: [
+        { duration: "10m", target: "6:50-6:20/km Pace" },
+        { duration: "60mtr", target: "4:50/km Pace" },
+        { duration: "1m", target: "6:50-6:30/km Pace" },
+        { duration: "60mtr", target: "4:40/km Pace" },
+        { duration: "1m", target: "6:50-6:30/km Pace" },
+        { duration: "2m", target: "7:00-6:30/km Pace" },
+      ],
+    },
+    { name: "Fase 1 — Controlo", steps: [{ duration: "3km", target: "4:52-4:50/km Pace" }] },
+    { name: "Fase 2 — Ritmo de Prova", steps: [{ duration: "4km", target: "4:50-4:46/km Pace" }] },
+    { name: "Fase 3 — Aceleração Final", steps: [{ duration: "2km", target: "4:46-4:40/km Pace" }] },
+    { name: "Sprint Final", steps: [{ duration: "1km", target: "4:40-4:20/km Pace" }] },
+    { name: "Arrefecimento", steps: [{ duration: "5m", target: "7:27-7:00/km Pace" }] },
+  ];
+
+  it("deixa no relógio só a prova", () => {
+    const r = raceStepsOnly(PROVA, 10);
+    expect(r.map(b => b.name)).toEqual([
+      "Fase 1 — Controlo", "Fase 2 — Ritmo de Prova", "Fase 3 — Aceleração Final", "Sprint Final",
+    ]);
+  });
+
+  it("reconhece as outras formas de dizer aquecimento e arrefecimento", () => {
+    const r = raceStepsOnly(
+      [
+        { name: "Ativação", steps: [{ duration: "10m" }] },
+        { name: "Warm-up", steps: [{ duration: "5m" }] },
+        { name: "Prova", steps: [{ duration: "10km" }] },
+        { name: "Retorno à calma", steps: [{ duration: "5m" }] },
+        { name: "Cool down", steps: [{ duration: "3m" }] },
+      ],
+      10
+    );
+    expect(r.map(b => b.name)).toEqual(["Prova"]);
+  });
+
+  it("não corta nada quando não há nada a cortar", () => {
+    const so = [PROVA[1], PROVA[2], PROVA[3], PROVA[4]];
+    expect(raceStepsOnly(so, 10)).toBe(so);
+  });
+
+  it("não corta tudo quando os blocos são todos aquecimento", () => {
+    // Uma prova sem fases declaradas: o que sobra é nada, e nada no relógio é
+    // pior do que um aquecimento a mais.
+    const todos = [PROVA[0], PROVA[5]];
+    expect(raceStepsOnly(todos, 10)).toBe(todos);
+  });
+
+  it("recua quando o que sobra não tem a distância da prova", () => {
+    // O corte só é seguro se o que fica for reconhecivelmente a prova. Aqui
+    // sobram 3 km de uma prova de 10: alguém escreveu a estrutura de outra
+    // maneira e cortar seria mandar o atleta parar ao terceiro quilómetro.
+    const mal: WorkoutBlock[] = [
+      PROVA[0],
+      { name: "Bloco", steps: [{ duration: "3km", target: "4:50/km Pace" }] },
+      PROVA[5],
+    ];
+    expect(raceStepsOnly(mal, 10)).toBe(mal);
+  });
+
+  it("aceita a margem de quem escreve 10 km como 9.8 ou 10.5", () => {
+    const quase: WorkoutBlock[] = [
+      PROVA[0],
+      { name: "Prova", steps: [{ duration: "9km" }, { duration: "800mtr" }] },
+      PROVA[5],
+    ];
+    expect(raceStepsOnly(quase, 10).map(b => b.name)).toEqual(["Prova"]);
+  });
+
+  it("conta as repetições ao medir o que sobra", () => {
+    const voltas: WorkoutBlock[] = [
+      PROVA[0],
+      { name: "5 voltas", repeat: 5, steps: [{ duration: "2km" }] },
+      PROVA[5],
+    ];
+    expect(raceStepsOnly(voltas, 10).map(b => b.name)).toEqual(["5 voltas"]);
+  });
+
+  it("corta uma prova escrita em tempo, que não tem distância a comparar", () => {
+    const porTempo: WorkoutBlock[] = [
+      PROVA[0],
+      { name: "Prova", steps: [{ duration: "48m", target: "4:48/km Pace" }] },
+      PROVA[5],
+    ];
+    expect(raceStepsOnly(porTempo, 10).map(b => b.name)).toEqual(["Prova"]);
+  });
+
+  it("corta mesmo sem distância planeada, por não ter com que discordar", () => {
+    expect(raceStepsOnly(PROVA, null)).toHaveLength(4);
+  });
+});
+
+describe("buildWorkoutDescription no dia da prova", () => {
+  const PROVA = [
+    { name: "Aquecimento", steps: [{ duration: "10m", target: "Z1 HR" }] },
+    { name: "Fase 1", steps: [{ duration: "5km", target: "4:50/km Pace" }] },
+    { name: "Fase 2", steps: [{ duration: "5km", target: "4:40/km Pace" }] },
+    { name: "Arrefecimento", steps: [{ duration: "5m", target: "Z1 HR" }] },
+  ];
+
+  it("manda para o relógio a prova e nada mais", () => {
+    const out = buildWorkoutDescription({
+      ...base, sessionType: "RACE", name: "PROVA — São Silvestre 10K",
+      plannedDistance: 10, steps: PROVA,
+    });
+    expect(out).toBe(["Fase 1", "- 5km 4:50/km Pace", "", "Fase 2", "- 5km 4:40/km Pace"].join("\n"));
+    expect(out).not.toContain("Aquecimento");
+    expect(out).not.toContain("Arrefecimento");
+  });
+
+  it("não mexe num treino que não é prova", () => {
+    // Num treino normal o aquecimento no relógio é útil: é ele que diz quando
+    // começa o bloco. Só na prova é que o tiro de partida manda.
+    const out = buildWorkoutDescription({
+      ...base, sessionType: "TEMPO", plannedDistance: 10, steps: PROVA,
+    });
+    expect(out).toContain("Aquecimento");
+    expect(out).toContain("Arrefecimento");
+  });
+
+  it("continua a converter as zonas em ritmo na prova", () => {
+    const out = buildWorkoutDescription(
+      { ...base, sessionType: "RACE", plannedDistance: 10,
+        steps: [...PROVA.slice(0, 1), { name: "Prova", steps: [{ duration: "10km", target: "Z4 HR" }] }, PROVA[3]] },
+      290
+    );
+    expect(out).toContain("Prova");
+    expect(out).not.toContain("Z4 HR");
+    expect(out).not.toContain("Aquecimento");
   });
 });

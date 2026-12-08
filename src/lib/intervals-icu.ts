@@ -107,6 +107,8 @@ export type PlannedSession = {
   sessionType: string;
   date: Date | string;
   plannedDuration: number | null; // minutes
+  /** Kilometres. Used to check that a trimmed race workout is still the race. */
+  plannedDistance?: number | null;
   plannedPace: string | null;
   warmup: string | null;
   mainSet: string | null;
@@ -269,6 +271,58 @@ export function retargetToPace(
   }));
 }
 
+const AQUECIMENTO = /^(aquecimento|activa[cç][aã]o|ativa[cç][aã]o|warm[\s-]?up)/i;
+const ARREFECIMENTO = /^(arrefecimento|retorno|cool[\s-]?down)/i;
+
+/** Kilometres a block list covers, counting only its distance steps. */
+function distanciaKm(blocks: WorkoutBlock[]): number {
+  let metros = 0;
+  for (const b of blocks) {
+    const vezes = b.repeat && b.repeat > 1 ? b.repeat : 1;
+    for (const s of b.steps) {
+      const km = /^(\d{1,4})km$/.exec(s.duration);
+      const m = /^(\d{1,4})mtr$/.exec(s.duration);
+      if (km) metros += Number(km[1]) * 1000 * vezes;
+      else if (m) metros += Number(m[1]) * vezes;
+    }
+  }
+  return metros / 1000;
+}
+
+/**
+ * For a race, the workout on the watch is the race — nothing before it and
+ * nothing after.
+ *
+ * Sent whole, the structured workout began with ten minutes of warm-up jogging
+ * and four strides. Started at the gun it would still be walking the athlete
+ * through a warm-up at kilometre three, with every phase boundary displaced
+ * for the rest of the race; started at the warm-up it records one activity of
+ * thirteen kilometres at a mixed pace. That second one is the worse of the
+ * two, and it is silent: Strava sends us that activity, and a 10K run in 48
+ * minutes arrives as a 13 km run at 5:30 — no personal record, and a weekly
+ * report discussing a session nobody ran.
+ *
+ * Warming up needs no watch telling you to. Knowing your race time does.
+ *
+ * Falls back to the whole workout whenever stripping leaves nothing, removes
+ * nothing, or leaves something that is not the distance of the race: a wrongly
+ * cut race workout is worse than a padded one.
+ */
+export function raceStepsOnly(blocks: WorkoutBlock[], raceKm: number | null): WorkoutBlock[] {
+  const corrida = blocks.filter(
+    b => !AQUECIMENTO.test(b.name ?? "") && !ARREFECIMENTO.test(b.name ?? "")
+  );
+  if (corrida.length === 0 || corrida.length === blocks.length) return blocks;
+
+  if (raceKm != null && raceKm > 0) {
+    const km = distanciaKm(corrida);
+    // Only judge it when the race blocks are measured in distance at all; a
+    // race written in time steps has nothing to compare against.
+    if (km > 0 && Math.abs(km - raceKm) > Math.max(1, raceKm * 0.15)) return blocks;
+  }
+  return corrida;
+}
+
 export function buildWorkoutDescription(
   session: PlannedSession,
   thresholdSecPerKm: number | null = null
@@ -285,7 +339,13 @@ export function buildWorkoutDescription(
   // Structure the model declared beats structure inferred from its prose, and
   // carries detail the prose route cannot — strides, drills, distance steps.
   const declared = sanitiseSteps(session.steps);
-  if (declared) return renderSteps(threshold ? retargetToPace(declared, threshold) : declared);
+  if (declared) {
+    const blocos =
+      session.sessionType === "RACE"
+        ? raceStepsOnly(declared, session.plannedDistance ?? null)
+        : declared;
+    return renderSteps(threshold ? retargetToPace(blocos, threshold) : blocos);
+  }
 
   const total = (session.plannedDuration ?? 60) * 60;
   const zone = TYPE_TO_ZONE[session.sessionType] ?? "Z2";
