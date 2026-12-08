@@ -29,10 +29,22 @@ export type PlannedRow = {
   sport: string;
   plannedDistance: number | null;
   plannedDuration: number | null;
+  /**
+   * The pace of the MAIN BLOCK, not of the session. A tempo session stored as
+   * 6 km at 5:00/km is really a 3 km block at 5:00/km between a warm-up and a
+   * cool-down, and the one field cannot say so — which is why the structure
+   * below travels with it.
+   */
   plannedPace: string | null;
+  warmup: string | null;
+  mainSet: string | null;
+  cooldown: string | null;
   completed: boolean;
   activityId: string | null;
 };
+
+/** One kilometre of a run, as `sync-activity` stores it. */
+export type Split = { km: number; pace: string | null; hr: number | null };
 
 export type ActivityRow = {
   id: string;
@@ -44,6 +56,8 @@ export type ActivityRow = {
   avgHR: number | null;
   avgPace: string | null;
   trainingLoad: number | null;
+  /** Json on the row; whatever is not the shape we store is ignored. */
+  splits?: unknown;
 };
 
 export type DoneWork = {
@@ -52,7 +66,19 @@ export type DoneWork = {
   avgPace?: string;
   avgHR?: number;
   trainingLoad?: number;
+  /** Kilometre by kilometre, so a block can be seen inside an average. */
+  splits?: Split[];
 };
+
+/** Keeps only the splits that have the shape we store, in kilometre order. */
+function lerSplits(raw: unknown): Split[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const limpos = raw
+    .filter((s): s is Split =>
+      !!s && typeof s === "object" && typeof (s as Split).km === "number")
+    .sort((a, b) => a.km - b.km);
+  return limpos.length > 0 ? limpos : undefined;
+}
 
 export type ReviewedSession = {
   /** "quarta-feira, 2026-11-18" — the day, because a plan is a calendar. */
@@ -61,6 +87,8 @@ export type ReviewedSession = {
   name: string;
   sport: string;
   planned: { distanceKm?: number; durationMin?: number; pace?: string };
+  /** The phases asked for, when the session has them. */
+  structure: { warmup?: string; mainSet?: string; cooldown?: string } | null;
   /** What was run in its place, or null when the session was not done. */
   done: DoneWork | null;
 };
@@ -91,6 +119,7 @@ function trabalho(a: ActivityRow): DoneWork {
     ...(a.avgPace ? { avgPace: a.avgPace } : {}),
     ...(a.avgHR != null ? { avgHR: a.avgHR } : {}),
     ...(a.trainingLoad != null ? { trainingLoad: a.trainingLoad } : {}),
+    ...(lerSplits(a.splits) ? { splits: lerSplits(a.splits) } : {}),
   };
 }
 
@@ -114,6 +143,13 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
           ...(s.plannedDuration != null ? { durationMin: s.plannedDuration } : {}),
           ...(s.plannedPace ? { pace: s.plannedPace } : {}),
         },
+        structure: s.warmup || s.mainSet || s.cooldown
+          ? {
+              ...(s.warmup ? { warmup: s.warmup } : {}),
+              ...(s.mainSet ? { mainSet: s.mainSet } : {}),
+              ...(s.cooldown ? { cooldown: s.cooldown } : {}),
+            }
+          : null,
         // Completed without a linked activity still counts as done: the athlete
         // ticked it off, and calling it undone would contradict them.
         done: feita ? trabalho(feita) : s.completed ? {} : null,
@@ -144,11 +180,30 @@ export function formatWeekReview(review: WeekReview): string {
     const feito = [
       s.done.distanceKm != null ? `${s.done.distanceKm} km` : null,
       s.done.durationMin != null ? `${s.done.durationMin} min` : null,
-      s.done.avgPace ?? null,
+      s.done.avgPace ? `média ${s.done.avgPace}` : null,
       s.done.avgHR != null ? `FC ${s.done.avgHR}` : null,
     ].filter(Boolean).join(", ");
 
-    return `- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. FEITO${feito ? `: ${feito}` : ""}.`;
+    const linhas = [`- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. FEITO${feito ? `: ${feito}` : ""}.`];
+
+    // The structure says what the target pace was actually for. Without it a
+    // "3 km block at 5:00/km" looks like "6 km at 5:00/km", and a run whose
+    // block was nailed gets written up as a miss.
+    if (s.structure) {
+      if (s.structure.warmup) linhas.push(`    aquecimento pedido: ${s.structure.warmup}`);
+      if (s.structure.mainSet) linhas.push(`    BLOCO PRINCIPAL pedido: ${s.structure.mainSet}`);
+      if (s.structure.cooldown) linhas.push(`    arrefecimento pedido: ${s.structure.cooldown}`);
+    }
+
+    // And the splits are how the block can be found inside the average.
+    if (s.done.splits) {
+      const km = s.done.splits
+        .map(sp => `km${sp.km} ${sp.pace ?? "?"}${sp.hr != null ? ` FC${sp.hr}` : ""}`)
+        .join(" · ");
+      linhas.push(`    ritmo km a km: ${km}`);
+    }
+
+    return linhas.join("\n");
   });
 
   const extras = review.extra.map(
@@ -167,6 +222,13 @@ export function formatWeekReview(review: WeekReview): string {
     "do dia e da modalidade. Toma-o como certo: uma sessão marcada FEITO foi realizada, seja qual",
     "for o nome que o relógio deu à corrida. Não voltes a emparelhar pelas datas nem concluas que",
     "uma sessão não foi feita por o nome não coincidir.",
+    "",
+    "O ritmo-alvo de uma sessão é o ritmo do BLOCO PRINCIPAL, não do treino todo. Um treino com",
+    "aquecimento e arrefecimento tem sempre uma média mais lenta do que o seu bloco, e comparar",
+    "essa média com o alvo dá sempre incumprimento, mesmo quando o bloco foi cumprido. Quando a",
+    "sessão tem BLOCO PRINCIPAL, avalia o cumprimento pelos quilómetros do bloco na lista de",
+    "ritmos km a km — e nunca pela média. O mesmo vale ao contrário: um bloco corrido muito acima",
+    "do alvo é excesso de intensidade, ainda que a média do treino pareça certa.",
     extras.length > 0
       ? `\nTREINO FORA DO PLANO (não é incumprimento, é treino a mais):\n${extras.join("\n")}`
       : "",

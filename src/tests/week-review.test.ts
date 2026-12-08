@@ -5,6 +5,7 @@ import { dayWithWeekday, formatWeekReview, reviewWeek, type ActivityRow, type Pl
 const sessao = (over: Partial<PlannedRow>): PlannedRow => ({
   id: "s", date: new Date("2026-11-18T00:00:00Z"), sessionType: "EASY", name: "Sessão",
   sport: "RUNNING", plannedDistance: 5, plannedDuration: 35, plannedPace: "6:45/km",
+  warmup: null, mainSet: null, cooldown: null,
   completed: false, activityId: null, ...over,
 });
 
@@ -108,6 +109,87 @@ describe("formatWeekReview", () => {
   it("omite a secção de extras quando não há nenhum", () => {
     const t = formatWeekReview(reviewWeek([sessao({ completed: true, activityId: "a1" })], [atividade({ id: "a1" })]));
     expect(t).not.toContain("FORA DO PLANO");
+  });
+});
+
+describe("o bloco principal e os splits", () => {
+  // A quarta-feira de 2 de dezembro de 2026, que deu origem a isto. O plano
+  // pedia "3 km contínuos a 5:00/km" entre aquecimento e arrefecimento, e o
+  // campo plannedPace guarda 5:00/km contra os 6 km da sessão inteira. A
+  // análise comparou o alvo do bloco com a média do treito todo (5:13/km) e
+  // escreveu que o atleta tinha ficado aquém — quando os km do bloco foram
+  // 4:25, 4:32 e 4:55, ou seja 23 segundos ABAIXO do alvo.
+  const quarta = () =>
+    reviewWeek(
+      [sessao({
+        id: "tempo", date: new Date("2026-12-02T00:00:00Z"), sessionType: "TEMPO",
+        name: "Tempo Curto Afinação", plannedDistance: 6, plannedDuration: 40,
+        plannedPace: "5:00/km", completed: true, activityId: "corrida",
+        warmup: "10 minutos em Z2 a 6:40/km seguidos de 4 strides.",
+        mainSet: "3 km contínuos a 5:00/km — ritmo de limiar.",
+        cooldown: "10 minutos em Z1-Z2 a 6:50-7:00/km.",
+      })],
+      [atividade({
+        id: "corrida", date: new Date("2026-12-02T08:00:00Z"), name: "Corrida matinal",
+        distance: 6460, duration: 2040, avgHR: 152, avgPace: "5:13/km",
+        splits: [
+          { km: 1, pace: "5:34/km", hr: 134 }, { km: 2, pace: "6:06/km", hr: 147 },
+          { km: 3, pace: "5:25/km", hr: 149 }, { km: 4, pace: "4:25/km", hr: 161 },
+          { km: 5, pace: "4:32/km", hr: 163 }, { km: 6, pace: "4:55/km", hr: 164 },
+          { km: 7, pace: "5:57/km", hr: 152 },
+        ],
+      })]
+    );
+
+  it("leva o bloco principal, para o alvo não parecer da sessão inteira", () => {
+    const t = formatWeekReview(quarta());
+    expect(t).toContain("BLOCO PRINCIPAL pedido: 3 km contínuos a 5:00/km");
+    expect(t).toContain("aquecimento pedido:");
+    expect(t).toContain("arrefecimento pedido:");
+  });
+
+  it("leva o ritmo km a km, que é onde o bloco se vê", () => {
+    const t = formatWeekReview(quarta());
+    expect(t).toContain("km4 4:25/km FC161");
+    expect(t).toContain("km5 4:32/km FC163");
+    expect(t).toContain("km6 4:55/km FC164");
+  });
+
+  it("diz que a média não é o critério, e porquê nos dois sentidos", () => {
+    const t = formatWeekReview(quarta());
+    expect(t).toContain("nunca pela média");
+    expect(t).toContain("excesso de intensidade");
+  });
+
+  it("marca a média como média, para não ser lida como ritmo do bloco", () => {
+    expect(formatWeekReview(quarta())).toContain("média 5:13/km");
+  });
+
+  it("ordena os splits por quilómetro mesmo que cheguem trocados", () => {
+    const r = reviewWeek(
+      [sessao({ id: "s1", completed: true, activityId: "a1" })],
+      [atividade({ id: "a1", splits: [{ km: 3, pace: "5:00/km", hr: 150 }, { km: 1, pace: "6:00/km", hr: 130 }] })]
+    );
+    expect(r.sessions[0].done?.splits?.map(s => s.km)).toEqual([1, 3]);
+  });
+
+  it("aguenta splits em falta ou com lixo lá dentro", () => {
+    const semNada = reviewWeek([sessao({ id: "s1", completed: true, activityId: "a1" })],
+      [atividade({ id: "a1", splits: null })]);
+    expect(semNada.sessions[0].done?.splits).toBeUndefined();
+
+    const comLixo = reviewWeek([sessao({ id: "s1", completed: true, activityId: "a1" })],
+      [atividade({ id: "a1", splits: [{ km: 1, pace: "5:00/km", hr: null }, null, "não é um split", { semKm: true }] })]);
+    expect(comLixo.sessions[0].done?.splits).toHaveLength(1);
+    expect(() => formatWeekReview(comLixo)).not.toThrow();
+  });
+
+  it("não inventa estrutura quando a sessão não tem nenhuma", () => {
+    const t = formatWeekReview(reviewWeek([sessao({ completed: true, activityId: "a1" })], [atividade({ id: "a1", splits: null })]));
+    // Os prefixos das linhas da sessão, não as palavras soltas: o bloco de
+    // instruções no fim fala sempre de "BLOCO PRINCIPAL" e de "ritmo km a km".
+    expect(t).not.toContain("BLOCO PRINCIPAL pedido:");
+    expect(t).not.toContain("ritmo km a km:");
   });
 });
 

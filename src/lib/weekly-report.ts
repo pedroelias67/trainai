@@ -14,9 +14,13 @@ const weekForReport = {
   id: true, weekNumber: true, startDate: true, endDate: true, totalDistance: true,
   // id, date and activityId are the pairing: without them the analysis cannot
   // be told which run was which session, and goes back to guessing by name.
+  // warmup/mainSet/cooldown are not decoration here: plannedPace is the pace of
+  // the main block, so without the block the analysis compares a block target
+  // against a whole-session average and calls a hit a miss.
   sessions: { select: { id: true, date: true, name: true, sport: true, sessionType: true,
     completed: true, activityId: true,
-    plannedDistance: true, plannedDuration: true, plannedPace: true } },
+    plannedDistance: true, plannedDuration: true, plannedPace: true,
+    warmup: true, mainSet: true, cooldown: true } },
   plan: {
     select: {
       totalWeeks: true, athleteId: true,
