@@ -7,7 +7,8 @@ const ago = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 100
 const facts = (over: Partial<ConnectionFacts> = {}): ConnectionFacts => ({
   stravaConnected: true, stravaSyncError: null, stravaSyncErrorAt: null, lastActivityAt: ago(1),
   intervalsConnected: true, intervalsIcuLastPushAt: ago(2), intervalsIcuPushError: null,
-  intervalsIcuHasRunThreshold: true, intervalsIcuWeekOnCalendar: null, hasActivePlan: true, ...over,
+  intervalsIcuHasRunThreshold: true, intervalsIcuWeekOnCalendar: null,
+  intervalsIcuSendsToWatch: true, intervalsIcuWatchBrand: "Garmin", hasActivePlan: true, ...over,
 });
 
 describe("stravaStatus", () => {

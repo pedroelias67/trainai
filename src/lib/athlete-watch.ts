@@ -20,6 +20,8 @@ export async function loadWatchNotice(athleteId: string): Promise<WatchNotice | 
       intervalsIcuPushError: true,
       intervalsIcuHasRunThreshold: true,
       intervalsIcuWeekOnCalendar: true,
+      intervalsIcuSendsToWatch: true,
+      intervalsIcuWatchBrand: true,
       trainingPlans: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 },
     },
   });
@@ -36,6 +38,8 @@ export async function loadWatchNotice(athleteId: string): Promise<WatchNotice | 
     intervalsIcuPushError: athlete.intervalsIcuPushError,
     intervalsIcuHasRunThreshold: athlete.intervalsIcuHasRunThreshold,
     intervalsIcuWeekOnCalendar: athlete.intervalsIcuWeekOnCalendar,
+    intervalsIcuSendsToWatch: athlete.intervalsIcuSendsToWatch,
+    intervalsIcuWatchBrand: athlete.intervalsIcuWatchBrand,
     hasActivePlan: athlete.trainingPlans.length > 0,
   });
 }

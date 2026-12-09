@@ -14,6 +14,8 @@ const factos = (over: Partial<ConnectionFacts> = {}): ConnectionFacts => ({
   intervalsIcuPushError: null,
   intervalsIcuHasRunThreshold: true,
   intervalsIcuWeekOnCalendar: true,
+  intervalsIcuSendsToWatch: true,
+  intervalsIcuWatchBrand: "Garmin",
   hasActivePlan: true,
   ...over,
 });
@@ -82,5 +84,38 @@ describe("watchNotice", () => {
     expect(
       watchNotice(factos({ intervalsIcuLastPushAt: null, intervalsIcuWeekOnCalendar: true }), now)
     ).toBeNull();
+  });
+});
+
+describe("o relógio que não recebe nada", () => {
+  it("diz-lhe que os treinos param no Intervals, e qual é a marca", () => {
+    const n = watchNotice(factos({ intervalsIcuSendsToWatch: false, intervalsIcuWatchBrand: "Garmin" }), now);
+    expect(n).toMatchObject({ reason: "no-upload", level: "warning" });
+    expect(n!.detail).toContain("Garmin");
+    expect(n!.action.href).toBe("https://intervals.icu/settings");
+  });
+
+  it("sem marca ligada, manda ligar o relógio em vez de procurar uma opção", () => {
+    const n = watchNotice(factos({ intervalsIcuSendsToWatch: false, intervalsIcuWatchBrand: null }), now);
+    expect(n!.detail).toContain("Falta ligar o teu relógio");
+  });
+
+  it("vem antes do ritmo de limiar, porque é a falha maior", () => {
+    // Sem nada a chegar ao relógio, não há treino a que possa faltar o ritmo.
+    const n = watchNotice(
+      factos({ intervalsIcuSendsToWatch: false, intervalsIcuWatchBrand: "COROS", intervalsIcuHasRunThreshold: false }),
+      now
+    );
+    expect(n!.reason).toBe("no-upload");
+  });
+
+  it("cala-se enquanto a verificação não foi feita", () => {
+    // Null é "ainda não perguntámos". Tratá-lo como falha avisaria toda a
+    // gente que ligou a chave antes de este campo existir.
+    expect(watchNotice(factos({ intervalsIcuSendsToWatch: null }), now)).toBeNull();
+  });
+
+  it("cala-se quando algum relógio está a receber", () => {
+    expect(watchNotice(factos({ intervalsIcuSendsToWatch: true }), now)).toBeNull();
   });
 });

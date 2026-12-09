@@ -143,6 +143,13 @@ model Athlete {
   // Whether this week's sessions are actually on their Intervals.icu calendar,
   // which is the question a watch answers, unlike "when did we last send".
   intervalsIcuWeekOnCalendar  Boolean?
+  // Whether any device is set to receive planned workouts from Intervals.icu.
+  // False is the quietest failure of all: the key works, the events reach the
+  // Intervals calendar, the send reports success, and the watch stays empty.
+  intervalsIcuSendsToWatch    Boolean?
+  // The brand to name when telling them about it — the one that is listening,
+  // or the one that is connected and not. Null when no brand is linked at all.
+  intervalsIcuWatchBrand      String?
   intervalsIcuCheckedAt       DateTime?
   pushSubscription            Json?
   // Hide the first and last few hundred metres of a shared route, so a public map

@@ -15,6 +15,7 @@ import {
   type PlannedSession,
   nameForWatch,
   raceStepsOnly,
+  readWatchDelivery,
   type WorkoutBlock,
 } from "@/lib/intervals-icu";
 
@@ -620,5 +621,88 @@ describe("buildWorkoutDescription no dia da prova", () => {
     expect(out).toContain("Prova");
     expect(out).not.toContain("Z4 HR");
     expect(out).not.toContain("Aquecimento");
+  });
+});
+
+describe("readWatchDelivery", () => {
+  // A falha que manda as pessoas de volta ao guia: a chave é válida, os
+  // eventos chegam ao calendário do Intervals, o envio diz que correu bem — e
+  // o relógio fica vazio, porque a caixa que autoriza o Intervals a escrever
+  // no aparelho nunca foi marcada. Os nomes dos campos foram lidos de uma
+  // conta a funcionar, não adivinhados: o do Garmin leva prefixo icu_ e os
+  // outros não.
+  const LIGADO = {
+    icu_garmin_training: true, icu_garmin_health: true, icu_garmin_sync_activities: true,
+    icu_garmin_upload_workouts: true,
+    coros_user_id: null, coros_upload_workouts: false,
+    suunto_user_id: null, suunto_upload_workouts: null,
+    wahoo_user_id: null, wahoo_upload_workouts: false,
+    zwift_user_id: null, zwift_upload_workouts: false,
+  };
+
+  it("vê o relógio que está a receber", () => {
+    expect(readWatchDelivery(LIGADO)).toEqual({ receiving: ["Garmin"], silent: [] });
+  });
+
+  it("não fala de marcas que o atleta não tem", () => {
+    // Com a COROS, a Suunto, a Wahoo e o Zwift todas a falso por nunca terem
+    // sido ligadas, dizer-lhe que "a COROS não recebe treinos" seria mandá-lo
+    // procurar uma definição de um aparelho que não existe.
+    const r = readWatchDelivery(LIGADO)!;
+    expect(r.silent).toEqual([]);
+    expect(JSON.stringify(r)).not.toContain("COROS");
+  });
+
+  it("apanha a marca ligada com o envio desligado", () => {
+    const r = readWatchDelivery({ ...LIGADO, icu_garmin_upload_workouts: false });
+    expect(r).toEqual({ receiving: [], silent: ["Garmin"] });
+  });
+
+  it("reconhece a ligação do Garmin por qualquer um dos seus sinais", () => {
+    // Quem só sincroniza atividades tem training e health a falso.
+    const r = readWatchDelivery({
+      ...LIGADO, icu_garmin_upload_workouts: false,
+      icu_garmin_training: false, icu_garmin_health: false,
+    });
+    expect(r).toEqual({ receiving: [], silent: ["Garmin"] });
+  });
+
+  it("vê as outras marcas pelo user_id, que só existe depois de ligadas", () => {
+    const r = readWatchDelivery({
+      ...LIGADO, icu_garmin_training: false, icu_garmin_health: false,
+      icu_garmin_sync_activities: false, icu_garmin_upload_workouts: false,
+      coros_user_id: "1234", coros_upload_workouts: false,
+    });
+    expect(r).toEqual({ receiving: [], silent: ["COROS"] });
+  });
+
+  it("conta mais do que um relógio a receber", () => {
+    const r = readWatchDelivery({ ...LIGADO, wahoo_user_id: "99", wahoo_upload_workouts: true });
+    expect(r?.receiving).toEqual(["Garmin", "Wahoo"]);
+  });
+
+  it("diz nada quando ninguém está ligado, que não é o mesmo que estar mal", () => {
+    const r = readWatchDelivery({
+      icu_garmin_training: false, icu_garmin_health: false, icu_garmin_sync_activities: false,
+      icu_garmin_upload_workouts: false, coros_upload_workouts: false,
+      suunto_upload_workouts: false, wahoo_upload_workouts: false, zwift_upload_workouts: false,
+    });
+    expect(r).toEqual({ receiving: [], silent: [] });
+  });
+
+  it("devolve null quando não reconhece a resposta, em vez de a dar por vazia", () => {
+    // Se o Intervals mudar os nomes dos campos, a resposta passa a parecer um
+    // atleta sem relógio nenhum. Não dizer nada é melhor do que avisar toda a
+    // gente de um defeito que não têm.
+    expect(readWatchDelivery({ id: "i123", name: "Alguém" })).toBeNull();
+    expect(readWatchDelivery(null)).toBeNull();
+    expect(readWatchDelivery("não é um atleta")).toBeNull();
+    expect(readWatchDelivery([])).toBeNull();
+  });
+
+  it("não lê um valor que não seja exatamente true como autorização", () => {
+    // O campo chega a null em marcas nunca tocadas; "truthy" não serve aqui.
+    const r = readWatchDelivery({ ...LIGADO, icu_garmin_upload_workouts: "yes" });
+    expect(r?.receiving).toEqual([]);
   });
 });

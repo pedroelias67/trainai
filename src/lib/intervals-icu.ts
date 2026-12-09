@@ -458,9 +458,67 @@ export async function hasRunThresholdPace(
 }
 
 export type IntervalsCheck =
-  | { status: "ok"; hasRunThreshold: boolean | null }
+  | { status: "ok"; hasRunThreshold: boolean | null; watch: WatchDelivery | null }
   | { status: "invalid-key" }
   | { status: "unreachable" };
+
+/** What Intervals.icu is set to do with the workouts we put on the calendar. */
+export type WatchDelivery = {
+  /** Brands set to receive planned workouts. Empty means nothing leaves Intervals. */
+  receiving: string[];
+  /** Brands linked to Intervals whose planned-workout switch is off. */
+  silent: string[];
+};
+
+// The switch that decides whether a workout ever leaves Intervals.icu, by brand.
+//
+// Field names read off a working account rather than guessed: Garmin's carries
+// an `icu_` prefix and the others do not. `linked` is a field that is only set
+// once the brand is actually connected, so a brand the athlete does not own is
+// never named at them.
+const MARCAS: { nome: string; upload: string; linked: string[] }[] = [
+  { nome: "Garmin", upload: "icu_garmin_upload_workouts",
+    linked: ["icu_garmin_training", "icu_garmin_health", "icu_garmin_sync_activities"] },
+  { nome: "COROS", upload: "coros_upload_workouts", linked: ["coros_user_id"] },
+  { nome: "Suunto", upload: "suunto_upload_workouts", linked: ["suunto_user_id"] },
+  { nome: "Wahoo", upload: "wahoo_upload_workouts", linked: ["wahoo_user_id"] },
+  { nome: "Zwift", upload: "zwift_upload_workouts", linked: ["zwift_user_id"] },
+];
+
+/**
+ * Reads, per brand, whether Intervals.icu will pass our workouts on to it.
+ *
+ * This is the failure that sends people back to the setup guide: the key is
+ * valid, the events land on the Intervals calendar, the app reports a
+ * successful send — and the watch stays empty, because the one checkbox that
+ * authorises Intervals to write to the device calendar was never ticked.
+ *
+ * Returns null when the athlete object cannot be read or does not look like
+ * one; an unanswered question must not read as a problem found.
+ */
+export function readWatchDelivery(athlete: unknown): WatchDelivery | null {
+  if (!athlete || typeof athlete !== "object") return null;
+  const a = athlete as Record<string, unknown>;
+  // Every brand missing means this is not the shape we think it is — more
+  // likely a changed API than an athlete who disabled all five.
+  if (!MARCAS.some(m => m.upload in a)) return null;
+
+  const receiving: string[] = [];
+  const silent: string[] = [];
+  for (const m of MARCAS) {
+    if (a[m.upload] === true) receiving.push(m.nome);
+    else if (m.linked.some(k => Boolean(a[k]))) silent.push(m.nome);
+  }
+  return { receiving, silent };
+}
+
+async function fetchWatchDelivery(apiKey: string, athleteId: string): Promise<WatchDelivery | null> {
+  const res = await fetch(`${API}/athlete/${athleteId}`, {
+    headers: { Authorization: authHeader(apiKey) },
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return readWatchDelivery(await res.json().catch(() => null));
+}
 
 /**
  * Tries the athlete's key against their sport settings, which answers two
@@ -483,7 +541,11 @@ export async function checkIntervalsConnection(
   if (!Array.isArray(groups)) return { status: "unreachable" };
 
   const run = groups.find(g => Array.isArray(g?.types) && g.types.includes("Run"));
-  return { status: "ok", hasRunThreshold: run ? Boolean(run.threshold_pace) : null };
+  return {
+    status: "ok",
+    hasRunThreshold: run ? Boolean(run.threshold_pace) : null,
+    watch: await fetchWatchDelivery(apiKey, athleteId),
+  };
 }
 
 /** "5:08/km", for telling the athlete what to put in that empty field. */

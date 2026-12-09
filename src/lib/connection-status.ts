@@ -16,6 +16,7 @@ export type LinkStatus = { level: Level; label: string; detail?: string };
 export type IntervalsReason =
   | "not-connected"
   | "push-error"
+  | "no-upload"
   | "no-threshold"
   | "week-missing"
   | "week-on-calendar"
@@ -36,6 +37,10 @@ export type ConnectionFacts = {
   intervalsIcuLastPushAt: Date | null;
   intervalsIcuPushError: string | null;
   intervalsIcuHasRunThreshold: boolean | null;
+  /** Any device is set to receive planned workouts from Intervals.icu. Null when unknown. */
+  intervalsIcuSendsToWatch: boolean | null;
+  /** The brand to name when saying so — listening, or linked and silent. */
+  intervalsIcuWatchBrand: string | null;
   /** This week's sessions are on the Intervals.icu calendar. Null when unknown. */
   intervalsIcuWeekOnCalendar: boolean | null;
 
@@ -98,6 +103,19 @@ export function intervalsStatus(f: ConnectionFacts, now = new Date()): Intervals
 
   if (f.intervalsIcuPushError) {
     return { reason: "push-error", level: "error", label: "Falha no envio", detail: f.intervalsIcuPushError };
+  }
+
+  // Before the threshold check, because this one stops the workout entirely and
+  // that one only strips its paces.
+  if (f.intervalsIcuSendsToWatch === false) {
+    return {
+      reason: "no-upload",
+      level: "warning",
+      label: f.intervalsIcuWatchBrand
+        ? `${f.intervalsIcuWatchBrand} não recebe treinos`
+        : "Nenhum relógio ligado no Intervals",
+      detail: "Os treinos ficam no calendário do Intervals.icu e não passam dali",
+    };
   }
 
   // Everything else still works, which is what makes this one easy to miss: the
@@ -196,6 +214,23 @@ export function watchNotice(f: ConnectionFacts, now = new Date()): WatchNotice |
           "Tens um plano, mas falta ligar o Intervals.icu — é o que entrega os treinos ao relógio. " +
           "Faz-se uma vez e é gratuito.",
         action: PERFIL,
+      };
+
+    case "no-upload":
+      // The send succeeds, the events are on the Intervals calendar, and the
+      // watch stays empty: the one switch that lets Intervals write to the
+      // device was never turned on.
+      return {
+        reason,
+        level: "warning",
+        title: "Os treinos param no Intervals.icu",
+        detail: f.intervalsIcuWatchBrand
+          ? `O teu ${f.intervalsIcuWatchBrand} está ligado ao Intervals.icu, mas sem autorização para ` +
+            "receber treinos planeados. No bloco dessa marca, nas definições, falta marcar a opção " +
+            "de enviar treinos para o calendário."
+          : "Falta ligar o teu relógio ao Intervals.icu. A chave está certa, mas não há nenhum " +
+            "aparelho do outro lado para receber os treinos.",
+        action: DEFINICOES,
       };
 
     case "no-threshold":

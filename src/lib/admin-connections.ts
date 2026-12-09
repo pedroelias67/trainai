@@ -22,6 +22,8 @@ const athleteSelect = {
   intervalsIcuPushError: true,
   intervalsIcuHasRunThreshold: true,
   intervalsIcuWeekOnCalendar: true,
+  intervalsIcuSendsToWatch: true,
+  intervalsIcuWatchBrand: true,
   intervalsIcuCheckedAt: true,
   trainingPlans: { where: { status: "ACTIVE" as const }, select: { id: true }, take: 1 },
 } as const;
@@ -49,6 +51,8 @@ export async function loadConnections(): Promise<UserConnections[]> {
       intervalsIcuPushError: a.intervalsIcuPushError,
       intervalsIcuHasRunThreshold: a.intervalsIcuHasRunThreshold,
       intervalsIcuWeekOnCalendar: a.intervalsIcuWeekOnCalendar,
+      intervalsIcuSendsToWatch: a.intervalsIcuSendsToWatch,
+      intervalsIcuWatchBrand: a.intervalsIcuWatchBrand,
       hasActivePlan: a.trainingPlans.length > 0,
     };
     const strava = stravaStatus(facts);

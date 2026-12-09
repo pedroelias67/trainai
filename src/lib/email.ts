@@ -298,6 +298,26 @@ export function watchSetupEmail(name: string, notice: WatchNotice): { subject: s
             true
           )}`;
 
+      case "no-upload":
+        return `
+          ${emailText(
+            "A app está a entregar os teus treinos ao Intervals.icu todas as semanas, e eles estão " +
+            "lá — mas ficam por lá. Falta a autorização para o Intervals os passar ao teu relógio, " +
+            "que é uma opção no bloco da tua marca, nas definições dele."
+          )}
+          ${emailInfoBox(
+            "Onde se liga",
+            "intervals.icu → Settings → bloco da tua marca (Garmin, COROS, Suunto, Wahoo) → marca a " +
+            "opção de enviar treinos planeados para o calendário.",
+            "#a16207"
+          )}
+          ${emailButton("https://intervals.icu/settings", "Abrir definições do Intervals.icu →")}
+          ${emailText(
+            `Passo a passo, com imagens: ` +
+            `<a href="${BASE_URL}${GUIDE_PATH}" style="color:${EMAIL_COLORS.HEADING}">${BASE_URL.replace(/^https?:\/\//, "")}${GUIDE_PATH}</a>.`,
+            true
+          )}`;
+
       case "no-threshold":
         return `
           ${emailText(
