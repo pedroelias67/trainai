@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { INTERVALS_STEPS } from "@/lib/intervals-setup";
+import { GUIDE_PATH, INTERVALS_STEPS } from "@/lib/intervals-setup";
 
 export function IntervalsConnect({ connected }: { connected: boolean }) {
   const router = useRouter();
@@ -93,7 +93,11 @@ export function IntervalsConnect({ connected }: { connected: boolean }) {
           </ol>
           <p className="text-xs text-[var(--text-faint)] leading-relaxed">
             Feito isto, cada semana do Plano ganha um botão para enviar os treinos. A chave fica guardada
-            e podes desligar quando quiseres.
+            e podes desligar quando quiseres.{" "}
+            <a href={GUIDE_PATH} target="_blank" rel="noopener noreferrer"
+              className="text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]">
+              Guia com imagens, passo a passo →
+            </a>
           </p>
           <input
             type="password"

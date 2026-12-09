@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { enviarComEspera } from "./email-retry";
-import { INTERVALS_STEPS, THRESHOLD_HELP } from "./intervals-setup";
+import { GUIDE_PATH, INTERVALS_STEPS, THRESHOLD_HELP } from "./intervals-setup";
 import type { WatchNotice } from "./connection-status";
 import {
   emailShell, emailButton, emailHeading, emailText,
@@ -291,7 +291,12 @@ export function watchSetupEmail(name: string, notice: WatchNotice): { subject: s
             "Suunto e Wahoo. Configura-se uma vez:"
           )}
           ${passos}
-          ${emailButton(`${BASE_URL}/dashboard/profile`, "Ligar o relógio →")}`;
+          ${emailButton(`${BASE_URL}/dashboard/profile`, "Ligar o relógio →")}
+          ${emailText(
+            `Se preferires ver cada passo com imagens, está tudo explicado em ` +
+            `<a href="${BASE_URL}${GUIDE_PATH}" style="color:${EMAIL_COLORS.HEADING}">${BASE_URL.replace(/^https?:\/\//, "")}${GUIDE_PATH}</a>.`,
+            true
+          )}`;
 
       case "no-threshold":
         return `
