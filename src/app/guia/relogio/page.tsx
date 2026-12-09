@@ -9,6 +9,7 @@ import Link from "next/link";
 import { LogoFull } from "@/components/ui/Logo";
 import { INTERVALS_GUIDE, THRESHOLD_HELP } from "@/lib/intervals-setup";
 import { ART, CaminhoArt, RitmoArt, JanelaArt } from "@/components/guide/WatchSetupArt";
+import { PrintButton } from "@/components/guide/PrintButton";
 
 export const metadata: Metadata = {
   title: "Pôr os treinos no relógio — TrainAI",
@@ -31,7 +32,8 @@ export default function GuiaRelogioPage() {
       <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <LogoFull size={28} />
-          <Link href="/" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">
+          <Link href="/"
+            className="print:hidden text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">
             ← Voltar
           </Link>
         </div>
@@ -50,6 +52,9 @@ export default function GuiaRelogioPage() {
             aparece sozinho no teu Garmin, COROS, Suunto ou Wahoo — com as fases, as distâncias e
             os ritmos — e tu só tens de carregar em começar.
           </p>
+          <div className="mt-6">
+            <PrintButton />
+          </div>
         </div>
 
         <Seccao titulo="Porque é preciso um site pelo meio">
@@ -235,7 +240,12 @@ export default function GuiaRelogioPage() {
           </div>
         </Seccao>
 
-        <div className="pt-6 border-t border-[var(--border)]">
+        <div className="pt-6 border-t border-[var(--border)] space-y-3">
+          {/* Numa folha ou num PDF reencaminhado não há link para seguir, e a
+              versão no site é a que está a par das mudanças do Intervals. */}
+          <p className="hidden print:block text-[var(--text-muted)] text-sm">
+            Versão sempre actual deste guia: trainai.pedroelias.com/guia/relogio
+          </p>
           <p className="text-[var(--text-secondary)] leading-relaxed text-sm">
             Encalhaste nalgum passo? Escreve para{" "}
             <a href="mailto:pedro@trainai.pedroelias.com"

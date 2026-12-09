@@ -266,3 +266,69 @@ html {
     min-height: 44px;
   }
 }
+
+/* ── No papel ──────────────────────────────────────────────────────────────
+   Escrito para o guia de configuração, que existe para ser entregue a alguém
+   que não está ao computador: impresso, ou guardado em PDF e reencaminhado.
+
+   As regras são globais de propósito. Nada mais na app se imprime hoje, e
+   todas elas são melhorias em qualquer página: um fundo escuro gasta meio
+   tinteiro, e tudo o que está em position:fixed é uma camada por cima do
+   documento — precisamente o que não pertence a uma folha. */
+@media print {
+  :root,
+  [data-theme] {
+    --bg-base: #ffffff;
+    --bg-card: #ffffff;
+    --bg-subtle: #f4f6f8;
+    --bg-hover: #e9edf2;
+    --border: #d7dee6;
+    --border-hover: #bcc7d3;
+    --border-strong: #8d9bab;
+    --text-primary: #0b1220;
+    --text-secondary: #39465a;
+    --text-muted: #4a5668;
+    --text-faint: #55626f;
+    --accent: #15803d;
+    --accent-hover: #166534;
+    --accent-fg: #ffffff;
+  }
+
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+  }
+
+  /* Os realces a verde e os fundos dos cartões são o conteúdo das
+     ilustrações, não decoração: sem isto saem em branco. */
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Banner de cookies, botão de feedback, convites a instalar a PWA. */
+  .fixed {
+    display: none !important;
+  }
+
+  .sticky {
+    position: static !important;
+  }
+
+  /* Uma ilustração partida ao meio por uma mudança de página não se percebe,
+     e um título no fundo da folha manda o leitor virá-la à procura do texto. */
+  svg, figure, ol, ul {
+    break-inside: avoid;
+  }
+
+  h1, h2, h3 {
+    break-after: avoid;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
