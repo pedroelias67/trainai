@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LogoFull } from "@/components/ui/Logo";
 import Link from "next/link";
-import { BackupButton } from "@/components/admin/BackupButton";
+import { BackupPanel } from "@/components/admin/BackupPanel";
 
 type AccountStatus = {
   suspended: boolean;
@@ -156,7 +156,7 @@ function relativeTime(date: string) {
 
 export default function AdminUsersPage() {
   const router = useRouter();
-  const [tab, setTab] = useState<"users" | "invites" | "connections" | "progress" | "stats" | "activity">("users");
+  const [tab, setTab] = useState<"users" | "invites" | "connections" | "progress" | "stats" | "activity" | "backups">("users");
 
   // Users state
   const [users, setUsers] = useState<User[]>([]);
@@ -395,8 +395,8 @@ export default function AdminUsersPage() {
       <main className="max-w-5xl mx-auto px-6 py-8">
         {/* Tabs */}
         <div className="flex gap-1 mb-6 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-1 w-fit flex-wrap">
-          {(["users", "invites", "connections", "progress", "stats", "activity"] as const).map((t) => {
-            const labels = { users: "Utilizadores", invites: "Convites", connections: "Ligações", progress: "Percurso", stats: "Estatísticas", activity: "Atividade" };
+          {(["users", "invites", "connections", "progress", "stats", "activity", "backups"] as const).map((t) => {
+            const labels = { users: "Utilizadores", invites: "Convites", connections: "Ligações", progress: "Percurso", stats: "Estatísticas", activity: "Atividade", backups: "Cópias de segurança" };
             const problems =
               t === "connections" && connections
                 ? connections.filter((c) => c.worst === "error" || c.worst === "warning").length
@@ -785,10 +785,6 @@ export default function AdminUsersPage() {
               <p className="text-[var(--text-muted)] text-sm mt-0.5">Visão geral da plataforma</p>
             </div>
 
-            <div className="mb-6">
-              <BackupButton />
-            </div>
-
             {statsLoading || !stats ? (
               <div className="card text-center py-12 text-[var(--text-muted)] text-sm">A carregar…</div>
             ) : (
@@ -895,6 +891,8 @@ export default function AdminUsersPage() {
         )}
 
         {/* ── ACTIVITY FEED TAB ── */}
+        {tab === "backups" && <BackupPanel />}
+
         {tab === "activity" && (
           <>
             <div className="mb-6">

@@ -507,3 +507,41 @@ model PersonalRecord {
   athlete  Athlete   @relation(fields: [athleteId], references: [id], onDelete: Cascade)
   activity Activity? @relation(fields: [activityId], references: [id])
 }
+
+/// Configuração da cópia de segurança automática. Uma linha, sempre a mesma.
+model BackupSetting {
+  id      String  @id @default("singleton")
+  /// Falso por omissão: nada começa a enviar emails sem alguém o decidir.
+  enabled Boolean @default(false)
+  /// DAILY ou WEEKLY.
+  frequency String @default("WEEKLY")
+  /// Dia da semana para a frequência semanal. 0 = domingo, como getUTCDay().
+  weekday Int     @default(1)
+  /// Para onde vai o anexo. Vazio significa o email do administrador.
+  emailTo String?
+  /// Tabelas a deixar de fora desta cópia, por nome. Vazio = tudo.
+  skipTables String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Uma cópia que correu — o registo que responde "a de ontem aconteceu?".
+model BackupRun {
+  id          String   @id @default(cuid())
+  startedAt   DateTime @default(now())
+  finishedAt  DateTime?
+  /// SCHEDULED ou MANUAL.
+  trigger     String
+  /// EMAIL ou DOWNLOAD.
+  destination String
+  /// OK, FAILED ou SKIPPED.
+  status      String
+  sizeBytes   Int?
+  rowCount    Int?
+  /// Contagens por tabela, para se ver o que a cópia levou.
+  counts      Json?
+  sentTo      String?
+  error       String?
+
+  @@index([startedAt])
+}

@@ -354,3 +354,53 @@ export async function sendWatchSetupEmail(email: string, name: string, notice: W
   const { subject, html } = watchSetupEmail(name, notice);
   await send({ from: FROM, to: email, subject, html });
 }
+
+/**
+ * Sends a backup as a gzipped attachment.
+ *
+ * Gzipped because the JSON is mostly repeated keys and compresses to roughly a
+ * tenth — which keeps a growing database inside what a mailbox will accept for
+ * years, and makes the difference between a copy that arrives and one that
+ * silently bounces.
+ */
+export async function sendBackupEmail(opts: {
+  to: string;
+  filename: string;
+  gzipped: Buffer;
+  takenAt: Date;
+  rowCount: number;
+  counts: Record<string, number>;
+  skipped?: string[];
+}) {
+  const kb = Math.round(opts.gzipped.length / 1024);
+  const maiores = Object.entries(opts.counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([nome, n]) => ({ label: nome, value: String(n) }));
+
+  await send({
+    from: FROM,
+    to: opts.to,
+    subject: `Cópia de segurança — ${opts.takenAt.toISOString().slice(0, 10)}`,
+    html: emailShell({
+      previewText: `${opts.rowCount} registos, ${kb} KB. Guarda este anexo.`,
+      content: `
+        ${emailBadge("Cópia de segurança")}
+        ${emailHeading("A cópia desta noite está em anexo")}
+        ${emailText(`${opts.rowCount} registos, ${kb} KB comprimidos. Descomprime com <code>gunzip</code> e abres um ficheiro JSON.`)}
+        ${emailStatGrid(maiores)}
+        ${emailInfoBox(
+          "Sem credenciais",
+          "As ligações ao Strava e ao Intervals.icu não vão nesta cópia, de propósito: um anexo " +
+          "numa caixa de correio não deve ser um molho de chaves das contas de outras pessoas. " +
+          "Para a cópia completa e cifrada, com esquema e credenciais, corre scripts/backup-db.sh no Mac."
+        )}
+        ${opts.skipped?.length
+          ? emailText(`Tabelas deixadas de fora por configuração: ${opts.skipped.join(", ")}.`, true)
+          : ""}
+        ${emailText("Guarda o anexo fora da caixa de correio. Uma cópia que só existe no mesmo sítio que o resto não é uma cópia.", true)}
+      `,
+    }),
+    attachments: [{ filename: opts.filename, content: opts.gzipped }],
+  });
+}

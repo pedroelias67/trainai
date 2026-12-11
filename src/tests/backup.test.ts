@@ -15,6 +15,7 @@ const db = vi.hoisted(() => {
     trainingWeek: { findMany: vi.fn(vazio) },
     trainingSession: { findMany: vi.fn(vazio) },
     activity: { findMany: vi.fn(vazio) },
+    garminDay: { findMany: vi.fn(vazio) },
     wellnessLog: { findMany: vi.fn(vazio) },
     weeklyReport: { findMany: vi.fn(vazio) },
     personalRecord: { findMany: vi.fn(vazio) },
@@ -117,5 +118,52 @@ describe("buildBackup", () => {
   it("nomeia o ficheiro pela data, para ordenar numa pasta", async () => {
     const { backupFilename } = await import("@/lib/backup");
     expect(backupFilename(new Date("2026-11-03T19:04:00Z"))).toBe("trainai-backup-2026-11-03.json");
+  });
+});
+
+
+describe("nenhuma tabela fica de fora por esquecimento", () => {
+  // GarminDay — meses de sono e de HRV que não existem em mais sítio nenhum —
+  // esteve fora da cópia desde o início, e só se descobriu ao escrever a
+  // reposição. Este teste lê o esquema: uma tabela nova tem de ser exportada
+  // ou declarada como excluída, com um motivo.
+  it("cada modelo do esquema está na cópia ou tem uma razão escrita para não estar", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { TABLE_ORDER, NOT_BACKED_UP } = await import("@/lib/backup");
+
+    const esquema = readFileSync("prisma/schema.prisma", "utf8");
+    const modelos = [...esquema.matchAll(/^model\s+(\w+)\s*\{/gm)].map(m => m[1]);
+    expect(modelos.length).toBeGreaterThan(10);
+
+    const esquecidos = modelos.filter(
+      m => !TABLE_ORDER.includes(m) && !(m in NOT_BACKED_UP)
+    );
+    expect(esquecidos).toEqual([]);
+  });
+
+  it("insere as tabelas numa ordem que as chaves estrangeiras aceitam", async () => {
+    const { TABLE_ORDER } = await import("@/lib/backup");
+    // Lida do esquema, não escrita à mão: se uma relação mudar, isto acompanha.
+    const { readFileSync } = await import("node:fs");
+    const esquema = readFileSync("prisma/schema.prisma", "utf8");
+
+    let modelo = "";
+    const dependencias: Array<[string, string]> = [];
+    for (const linha of esquema.split("\n")) {
+      const m = linha.match(/^model\s+(\w+)\s*\{/);
+      if (m) modelo = m[1];
+      const r = linha.match(/^\s*\w+\s+(\w+)\??\s+@relation\(fields:/);
+      if (r && modelo) dependencias.push([modelo, r[1]]);
+    }
+    expect(dependencias.length).toBeGreaterThan(10);
+
+    for (const [filho, pai] of dependencias) {
+      const iFilho = TABLE_ORDER.indexOf(filho);
+      const iPai = TABLE_ORDER.indexOf(pai);
+      if (iFilho === -1 || iPai === -1) continue;  // uma das pontas não é copiada
+      expect(
+        iPai, `${pai} tem de ser inserido antes de ${filho}`
+      ).toBeLessThan(iFilho);
+    }
   });
 });
