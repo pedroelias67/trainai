@@ -217,3 +217,68 @@ describe("dayWithWeekday", () => {
     ]);
   });
 });
+
+describe("trail na análise semanal", () => {
+  // O cenário que interessa: o plano pediu trail, o atleta gravou como corrida
+  // normal, e o Strava mandou "Run". Sem isto, a análise comparava 8:12/km de
+  // montanha com um alvo de planície e escrevia que ele esteve lento.
+  const semanaTrail = (terrenoDaAtividade: string) =>
+    reviewWeek(
+      [sessao({
+        id: "longo", date: new Date("2026-12-05T00:00:00Z"), sessionType: "LONG",
+        name: "Longo em trilho", plannedDistance: 18, plannedDuration: 150,
+        plannedPace: null, terrain: "TRAIL", plannedElevation: 1000,
+        completed: true, activityId: "corrida",
+      })],
+      [atividade({
+        id: "corrida", date: new Date("2026-12-05T08:00:00Z"), name: "Corrida matinal",
+        distance: 18200, duration: 9100, avgHR: 148, avgPace: "8:20/km",
+        elevationGain: 1120, terrain: terrenoDaAtividade,
+      })]
+    );
+
+  it("avisa que o ritmo não mede nada quando o plano pediu trilho", () => {
+    const t = formatWeekReview(semanaTrail("ROAD"));
+    expect(t).toContain("TERRENO: a subir");
+    expect(t).toContain("NÃO mede o esforço");
+  });
+
+  it("leva o desnível, que é o alvo que se pode cumprir", () => {
+    const t = formatWeekReview(semanaTrail("ROAD"));
+    expect(t).toContain("1000 m D+");       // o pedido
+    expect(t).toContain("D+ 1120 m");        // o feito
+    expect(t).toContain("62 m/km");          // o perfil
+  });
+
+  it("dá ao modelo a regra inteira, não só a marca na linha", () => {
+    const t = formatWeekReview(semanaTrail("ROAD"));
+    expect(t).toContain("TRAIL E TERRENO");
+    expect(t).toContain("está a trabalhar MAIS, não menos");
+  });
+
+  it("chega à mesma conclusão quando o relógio acertou na etiqueta", () => {
+    expect(formatWeekReview(semanaTrail("TRAIL"))).toContain("TERRENO: a subir");
+  });
+
+  it("não diz nada disto numa semana de estrada", () => {
+    const t = formatWeekReview(
+      reviewWeek(
+        [sessao({ id: "s1", completed: true, activityId: "a1" })],
+        [atividade({ id: "a1", distance: 9500, elevationGain: 60 })]
+      )
+    );
+    expect(t).not.toContain("TERRENO: a subir");
+    expect(t).not.toContain("TRAIL E TERRENO");
+  });
+
+  it("protege a sessão de estrada que por acaso subiu uma montanha", () => {
+    // Nenhum plano disse trail e o relógio disse "Run". O desnível basta.
+    const t = formatWeekReview(
+      reviewWeek(
+        [sessao({ id: "s1", completed: true, activityId: "a1" })],
+        [atividade({ id: "a1", distance: 12000, elevationGain: 900, avgPace: "7:10/km" })]
+      )
+    );
+    expect(t).toContain("TERRENO: a subir");
+  });
+});

@@ -20,11 +20,14 @@ const weekForReport = {
   sessions: { select: { id: true, date: true, name: true, sport: true, sessionType: true,
     completed: true, activityId: true,
     plannedDistance: true, plannedDuration: true, plannedPace: true,
+    // On trail the pace field is empty on purpose and these two carry the
+    // target instead; without them the analysis has nothing to judge by.
+    plannedElevation: true, terrain: true,
     warmup: true, mainSet: true, cooldown: true } },
   plan: {
     select: {
       totalWeeks: true, athleteId: true,
-      event: { select: { name: true, date: true } },
+      event: { select: { name: true, date: true, terrain: true, distanceKm: true, elevationGainM: true } },
       athlete: { select: { id: true, fitnessLevel: true, user: { select: { name: true, email: true } } } },
     },
   },

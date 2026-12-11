@@ -54,7 +54,7 @@ export async function sendWeekToWatch(athleteId: string, weekId: string): Promis
           orderBy: { date: "asc" },
           select: {
             id: true, name: true, sport: true, sessionType: true, date: true,
-            plannedDuration: true, plannedPace: true, plannedDistance: true,
+            plannedDuration: true, plannedPace: true, plannedDistance: true, terrain: true,
             warmup: true, mainSet: true, cooldown: true, steps: true,
           },
         },

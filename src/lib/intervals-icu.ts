@@ -110,6 +110,8 @@ export type PlannedSession = {
   /** Kilometres. Used to check that a trimmed race workout is still the race. */
   plannedDistance?: number | null;
   plannedPace: string | null;
+  /** "TRAIL" keeps the targets on heart rate: a pace target on a climb is unrunnable. */
+  terrain?: string | null;
   warmup: string | null;
   mainSet: string | null;
   cooldown: string | null;
@@ -327,10 +329,14 @@ export function buildWorkoutDescription(
   session: PlannedSession,
   thresholdSecPerKm: number | null = null
 ): string {
-  // Pace targets are for running: on a bike or in the water the same number
-  // means nothing, and heart rate remains the honest target there.
+  // Pace targets are for running on level ground: on a bike, in the water, or
+  // up a mountain the same number means nothing, and heart rate remains the
+  // honest target there. Converting a zone to a pace for a trail session would
+  // put "5:10/km" in front of someone climbing at fifteen per cent, who then
+  // spends the session failing to reach a number nobody could reach.
   const threshold =
-    session.sport === "RUNNING" && thresholdSecPerKm && plausible(thresholdSecPerKm)
+    session.sport === "RUNNING" && session.terrain !== "TRAIL"
+      && thresholdSecPerKm && plausible(thresholdSecPerKm)
       ? thresholdSecPerKm
       : null;
   const zoneTarget = (zone: string) =>

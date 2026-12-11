@@ -128,6 +128,9 @@ export async function POST(req: NextRequest) {
         name: event.name,
         sport: event.sport,
         distance: event.distance,
+        terrain: event.terrain,
+        distanceKm: event.distanceKm,
+        elevationGainM: event.elevationGainM,
         date: event.date.toISOString().split("T")[0],
         goalType: event.goalType,
         goalTime: event.goalTime ?? undefined,
@@ -147,7 +150,7 @@ export async function POST(req: NextRequest) {
     // The prompt states the long-run ceiling for this race; this is what holds
     // the model to it. A plan is written once and trained for weeks.
     for (const week of planData.weeks ?? []) {
-      week.sessions = (week.sessions ?? []).map((s: any) => capLongRun(s, event.distance));
+      week.sessions = (week.sessions ?? []).map((s: any) => capLongRun(s, event));
     }
 
     // And the same for where the block starts. The prompt gives the model the
@@ -314,6 +317,8 @@ export async function POST(req: NextRequest) {
                   plannedDistance: session.plannedDistanceKm,
                   plannedDuration: session.plannedDurationMin,
                   plannedPace: session.plannedPace,
+                  plannedElevation: session.plannedElevationM ?? null,
+                  terrain: session.terrain === "TRAIL" ? "TRAIL" : "ROAD",
                   plannedZones: session.zones,
                   isPriority: session.isPriority ?? (
                     session.sessionType === "LONG" ||

@@ -73,6 +73,7 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
   };
   const ritmoFeito = ritmo(feito?.avgPace ?? null);
   const ritmoAlvo = ritmo(session.plannedPace);
+  const trilho = session.terrain === "TRAIL";
 
   // The three numbers at the top: what was run, with the target as small print.
   const metricas = feito
@@ -87,16 +88,29 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
           rotulo: "min",
           alvo: session.plannedDuration != null ? `${session.plannedDuration} previstos` : null,
         },
-        {
-          valor: ritmoFeito.valor,
-          rotulo: ritmoFeito.unidade,
-          alvo: session.plannedPace ? `${ritmoAlvo.valor} alvo` : null,
-        },
+        // Numa sessão de trilho o ritmo não tem alvo porque não serve de alvo:
+        // o terceiro número é o desnível, que é o que ele pode cumprir.
+        trilho
+          ? {
+              valor: feito.elevationGain != null ? Math.round(feito.elevationGain).toString() : "—",
+              rotulo: "m D+",
+              alvo: session.plannedElevation != null ? `${Math.round(session.plannedElevation)} alvo` : null,
+            }
+          : {
+              valor: ritmoFeito.valor,
+              rotulo: ritmoFeito.unidade,
+              alvo: session.plannedPace ? `${ritmoAlvo.valor} alvo` : null,
+            },
       ]
     : [
         { valor: session.plannedDistance?.toString() ?? "—", rotulo: "km planeados", alvo: null },
         { valor: session.plannedDuration?.toString() ?? "—", rotulo: "min planeados", alvo: null },
-        { valor: ritmoAlvo.valor, rotulo: `${ritmoAlvo.unidade} alvo`, alvo: null },
+        trilho
+          ? {
+              valor: session.plannedElevation != null ? Math.round(session.plannedElevation).toString() : "—",
+              rotulo: "m D+ planeados", alvo: null,
+            }
+          : { valor: ritmoAlvo.valor, rotulo: `${ritmoAlvo.unidade} alvo`, alvo: null },
       ];
 
   // Everything the watch recorded that we already store. All of it is filled in

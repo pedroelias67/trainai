@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { inferThresholdPace, zonePaceTable } from "./intervals-icu";
-import { raceGuidance } from "./race-distances";
+import { describeRace, raceGuidance } from "./race-distances";
 import { recentTrainingGuidance, type RecentTraining } from "./recent-training";
 import { secondaryRaceGuidance, upcomingRaceGuidance, type SecondaryRace } from "./secondary-races";
 import { thresholdGuidance, type ThresholdPace } from "./threshold-pace";
@@ -31,6 +31,10 @@ export interface TrainingPlanRequest {
     name: string;
     sport: string;
     distance: string;
+    /** "TRAIL" or "ROAD". On trail the two figures below are the race. */
+    terrain?: string | null;
+    distanceKm?: number | null;
+    elevationGainM?: number | null;
     date: string;
     goalType: string;
     goalTime?: string;
@@ -234,13 +238,13 @@ Nível: ${request.athlete.fitnessLevel} | ${request.athlete.weeklyHours}h dispon
 ${request.athlete.maxHR ? `FC máxima: ${request.athlete.maxHR} bpm` : ""}
 ${request.athlete.ltPace ? `Pace de limiar: ${request.athlete.ltPace}` : ""}
 
-EVENTO: ${request.event.name} — ${request.event.distance} (${request.event.sport}) em ${request.event.date}
+EVENTO: ${request.event.name} — ${describeRace(request.event)} em ${request.event.date}
 Objetivo: ${request.event.goalType}${request.event.goalTime ? ` em ${request.event.goalTime}` : ""}
 Data de hoje: ${request.currentDate} | Semanas disponíveis: ${request.weeksUntilEvent}
 
 ${calendarRules(request.athlete)}
 ${request.threshold ? thresholdGuidance(request.threshold) : ""}
-${raceGuidance(request.event.distance)}
+${raceGuidance(request.event)}
 ${recentTrainingGuidance(request.recentTraining ?? null)}
 ${secondaryRaceGuidance(request.secondaryRaces ?? [])}
 ${triathlonGuidance(request.event.sport)}
@@ -258,6 +262,11 @@ descrições, sem aquecimento, sem dicas. Esse detalhe é pedido depois, à part
 sessionType: apenas EASY, TEMPO, INTERVALS, LONG, RECOVERY, STRENGTH, BRICK, SWIM ou RACE
 sport: apenas RUNNING, CYCLING ou SWIMMING
 
+Em cada sessão, "terrain" é "TRAIL" quando o treino é em trilho e "ROAD" quando é em piso liso.
+Numa sessão TRAIL deixa "plannedPace" a null e preenche "plannedElevationM" com os metros de D+
+pedidos: é esse o alvo que o atleta pode cumprir, e um ritmo escrito contra uma subida é um número
+que ninguém consegue correr. Num plano de estrada usa "ROAD" em todas as sessões.
+
 Responde APENAS com JSON válido, sem markdown:
 {
   "planName": "nome do plano",
@@ -272,7 +281,8 @@ Responde APENAS com JSON válido, sem markdown:
       "totalDurationMin": 280,
       "sessions": [
         { "dayOfWeek": 2, "sport": "RUNNING", "sessionType": "EASY", "name": "Corrida Base Z2",
-          "plannedDistanceKm": 8, "plannedDurationMin": 55, "plannedPace": "6:45/km", "isPriority": false }
+          "plannedDistanceKm": 8, "plannedDurationMin": 55, "plannedPace": "6:45/km",
+          "terrain": "ROAD", "plannedElevationM": null, "isPriority": false }
       ]
     }
   ]
@@ -330,7 +340,7 @@ export async function detailSessions(params: {
   const prompt = `És um treinador de elite. Detalha cada uma destas sessões de treino.
 
 ATLETA: ${params.athlete.name}, nível ${params.athlete.fitnessLevel}
-EVENTO ALVO: ${params.event.name} — ${params.event.distance} em ${params.event.date}
+EVENTO ALVO: ${params.event.name} — ${describeRace(params.event)} em ${params.event.date}
 ${params.weekFocus ? `FOCO DA SEMANA: ${params.weekFocus}` : ""}
 ${zonas}
 ${ritmos}
@@ -425,14 +435,14 @@ export async function extendPlanSkeleton(params: {
 ATLETA: ${params.athlete.name}, ${params.athlete.age} anos, nível ${params.athlete.fitnessLevel}
 ${params.athlete.weeklyHours}h disponíveis por semana${params.athlete.maxHR ? ` | FC máxima ${params.athlete.maxHR} bpm` : ""}
 
-EVENTO: ${params.event.name} — ${params.event.distance} em ${params.event.date}
+EVENTO: ${params.event.name} — ${describeRace(params.event)} em ${params.event.date}
 O plano tem ${params.totalWeeks} semanas no total.
 
 SEMANAS JÁ PLANEADAS:
 ${historico}
 
 ${calendarRules(params.athlete)}
-${raceGuidance(params.event.distance)}
+${raceGuidance(params.event)}
 ${secondaryRaceGuidance(params.secondaryRaces ?? [])}
 ${triathlonGuidance(params.event.sport)}
 Gera as semanas ${params.fromWeek} a ${params.toWeek}, continuando a progressão acima — não recomeces
@@ -447,6 +457,11 @@ Indica APENAS os campos abaixo por sessão — sem descrições nem dicas, que s
 sessionType: apenas EASY, TEMPO, INTERVALS, LONG, RECOVERY, STRENGTH, BRICK, SWIM ou RACE
 sport: apenas RUNNING, CYCLING ou SWIMMING
 
+Em cada sessão, "terrain" é "TRAIL" quando o treino é em trilho e "ROAD" quando é em piso liso.
+Numa sessão TRAIL deixa "plannedPace" a null e preenche "plannedElevationM" com os metros de D+
+pedidos: é esse o alvo que o atleta pode cumprir, e um ritmo escrito contra uma subida é um número
+que ninguém consegue correr. Num plano de estrada usa "ROAD" em todas as sessões.
+
 Responde APENAS com JSON válido, sem markdown:
 {
   "weeks": [
@@ -458,7 +473,8 @@ Responde APENAS com JSON válido, sem markdown:
       "totalDurationMin": 300,
       "sessions": [
         { "dayOfWeek": 2, "sport": "RUNNING", "sessionType": "EASY", "name": "Corrida Base Z2",
-          "plannedDistanceKm": 8, "plannedDurationMin": 55, "plannedPace": "6:45/km", "isPriority": false }
+          "plannedDistanceKm": 8, "plannedDurationMin": 55, "plannedPace": "6:45/km",
+          "terrain": "ROAD", "plannedElevationM": null, "isPriority": false }
       ]
     }
   ]

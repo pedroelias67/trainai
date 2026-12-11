@@ -160,8 +160,22 @@ export async function getRecentStravaActivities(
   return res.json();
 }
 
+/**
+ * Whether Strava says this was run off-road.
+ *
+ * Only ever a yes: an athlete who starts their usual running profile on a
+ * mountain sends "Run", so the absence of TrailRun proves nothing and is
+ * settled later, against the plan and the climbing. See lib/terrain.ts.
+ */
+export function stravaTerrain(stravaType: string): "ROAD" | "TRAIL" {
+  return stravaType === "TrailRun" ? "TRAIL" : "ROAD";
+}
+
 export function mapStravaSportToSport(stravaType: string): string {
   const map: Record<string, string> = {
+    // Trail running is running: the terrain is kept separately rather than
+    // made into a sport of its own, because a trail plan contains road
+    // sessions and they must not be mislabelled.
     Run: "RUNNING", TrailRun: "RUNNING", VirtualRun: "RUNNING",
     Ride: "CYCLING", VirtualRide: "CYCLING", MountainBikeRide: "CYCLING",
     Swim: "SWIMMING", OpenWaterSwim: "SWIMMING",

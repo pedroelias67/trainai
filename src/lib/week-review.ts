@@ -16,6 +16,8 @@
 // thing: each session with its day, what was asked, and what was actually run
 // in its place.
 
+import { describeClimb, paceIsMeaningful } from "./terrain";
+
 const DIAS = [
   "domingo", "segunda-feira", "terça-feira", "quarta-feira",
   "quinta-feira", "sexta-feira", "sábado",
@@ -39,6 +41,10 @@ export type PlannedRow = {
   warmup: string | null;
   mainSet: string | null;
   cooldown: string | null;
+  /** "TRAIL" when the plan asked for off-road. Decides whether pace is a fair measure. */
+  terrain?: string | null;
+  /** Metres of climbing asked of this session, where that is the target that means something. */
+  plannedElevation?: number | null;
   completed: boolean;
   activityId: string | null;
 };
@@ -56,6 +62,10 @@ export type ActivityRow = {
   avgHR: number | null;
   avgPace: string | null;
   trainingLoad: number | null;
+  /** Metres. */
+  elevationGain?: number | null;
+  /** What the watch called it. The least trustworthy of the three signals — see lib/terrain.ts. */
+  terrain?: string | null;
   /** Json on the row; whatever is not the shape we store is ignored. */
   splits?: unknown;
 };
@@ -66,6 +76,13 @@ export type DoneWork = {
   avgPace?: string;
   avgHR?: number;
   trainingLoad?: number;
+  /** "D+ 1240 m (41 m/km)", when there was any climbing worth the words. */
+  climb?: string;
+  /**
+   * False when the ground makes the clock the wrong instrument. Absent when
+   * there is no activity to judge — a session the athlete simply ticked off.
+   */
+  paceMeaningful?: boolean;
   /** Kilometre by kilometre, so a block can be seen inside an average. */
   splits?: Split[];
 };
@@ -86,7 +103,9 @@ export type ReviewedSession = {
   sessionType: string;
   name: string;
   sport: string;
-  planned: { distanceKm?: number; durationMin?: number; pace?: string };
+  planned: { distanceKm?: number; durationMin?: number; pace?: string; elevationM?: number };
+  /** The ground the plan asked for. */
+  terrain: "ROAD" | "TRAIL";
   /** The phases asked for, when the session has them. */
   structure: { warmup?: string; mainSet?: string; cooldown?: string } | null;
   /** What was run in its place, or null when the session was not done. */
@@ -112,13 +131,19 @@ export type WeekReview = {
  */
 export const dayWithWeekday = (d: Date) => `${DIAS[d.getUTCDay()]}, ${d.toISOString().slice(0, 10)}`;
 
-function trabalho(a: ActivityRow): DoneWork {
+function trabalho(a: ActivityRow, plannedTerrain?: string | null): DoneWork {
+  const subida = describeClimb(a);
   return {
     ...(a.distance != null ? { distanceKm: Math.round((a.distance / 1000) * 10) / 10 } : {}),
     ...(a.duration != null ? { durationMin: Math.round(a.duration / 60) } : {}),
     ...(a.avgPace ? { avgPace: a.avgPace } : {}),
     ...(a.avgHR != null ? { avgHR: a.avgHR } : {}),
     ...(a.trainingLoad != null ? { trainingLoad: a.trainingLoad } : {}),
+    ...(subida ? { climb: subida } : {}),
+    // Read from the ground and from the plan, not from the label the watch
+    // sent: an athlete on a trail plan who starts their usual road profile
+    // would otherwise have a mountain judged against a target set on the flat.
+    paceMeaningful: paceIsMeaningful(a, plannedTerrain),
     ...(lerSplits(a.splits) ? { splits: lerSplits(a.splits) } : {}),
   };
 }
@@ -142,7 +167,9 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
           ...(s.plannedDistance != null ? { distanceKm: s.plannedDistance } : {}),
           ...(s.plannedDuration != null ? { durationMin: s.plannedDuration } : {}),
           ...(s.plannedPace ? { pace: s.plannedPace } : {}),
+          ...(s.plannedElevation != null ? { elevationM: s.plannedElevation } : {}),
         },
+        terrain: (s.terrain === "TRAIL" ? "TRAIL" : "ROAD") as "ROAD" | "TRAIL",
         structure: s.warmup || s.mainSet || s.cooldown
           ? {
               ...(s.warmup ? { warmup: s.warmup } : {}),
@@ -152,7 +179,7 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
           : null,
         // Completed without a linked activity still counts as done: the athlete
         // ticked it off, and calling it undone would contradict them.
-        done: feita ? trabalho(feita) : s.completed ? {} : null,
+        done: feita ? trabalho(feita, s.terrain) : s.completed ? {} : null,
       };
     });
 
@@ -173,6 +200,7 @@ export function formatWeekReview(review: WeekReview): string {
       s.planned.distanceKm != null ? `${s.planned.distanceKm} km` : null,
       s.planned.durationMin != null ? `${s.planned.durationMin} min` : null,
       s.planned.pace ?? null,
+      s.planned.elevationM != null ? `${s.planned.elevationM} m D+` : null,
     ].filter(Boolean).join(", ");
 
     if (s.done === null) return `- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. NÃO FEITO.`;
@@ -181,6 +209,7 @@ export function formatWeekReview(review: WeekReview): string {
       s.done.distanceKm != null ? `${s.done.distanceKm} km` : null,
       s.done.durationMin != null ? `${s.done.durationMin} min` : null,
       s.done.avgPace ? `média ${s.done.avgPace}` : null,
+      s.done.climb ?? null,
       s.done.avgHR != null ? `FC ${s.done.avgHR}` : null,
     ].filter(Boolean).join(", ");
 
@@ -193,6 +222,16 @@ export function formatWeekReview(review: WeekReview): string {
       if (s.structure.warmup) linhas.push(`    aquecimento pedido: ${s.structure.warmup}`);
       if (s.structure.mainSet) linhas.push(`    BLOCO PRINCIPAL pedido: ${s.structure.mainSet}`);
       if (s.structure.cooldown) linhas.push(`    arrefecimento pedido: ${s.structure.cooldown}`);
+    }
+
+    // Said on the session rather than only in the rules at the bottom: the
+    // model is reading one line at a time, and this is the line where the
+    // temptation to compare a climb against a flat target arises.
+    if (s.done.paceMeaningful === false) {
+      linhas.push(
+        "    TERRENO: a subir. O ritmo desta sessão NÃO mede o esforço e não serve para avaliar" +
+        " cumprimento — usa a FC, o RPE e o desnível."
+      );
     }
 
     // And the splits are how the block can be found inside the average.
@@ -229,6 +268,17 @@ export function formatWeekReview(review: WeekReview): string {
     "sessão tem BLOCO PRINCIPAL, avalia o cumprimento pelos quilómetros do bloco na lista de",
     "ritmos km a km — e nunca pela média. O mesmo vale ao contrário: um bloco corrido muito acima",
     "do alvo é excesso de intensidade, ainda que a média do treino pareça certa.",
+    ...(review.sessions.some(s => s.done?.paceMeaningful === false) || review.sessions.some(s => s.terrain === "TRAIL")
+      ? [
+          "",
+          "TRAIL E TERRENO. Em piso inclinado o ritmo deixa de medir o esforço: o mesmo atleta que",
+          "faz 4:50/km no plano faz 9:00/km a subir 15% e está a trabalhar MAIS, não menos. Nas",
+          "sessões marcadas TERRENO acima, não compares ritmos com alvos nem entre sessões, não",
+          "escrevas que o atleta esteve lento, e avalia pela frequência cardíaca, pelo RPE, pelo",
+          "desnível acumulado e pelo tempo em pé. O D+ semanal é a carga que progride num plano de",
+          "trail, como os quilómetros são na estrada.",
+        ]
+      : []),
     extras.length > 0
       ? `\nTREINO FORA DO PLANO (não é incumprimento, é treino a mais):\n${extras.join("\n")}`
       : "",

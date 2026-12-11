@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma, Sport } from "@prisma/client";
+import { Prisma, Sport, Terrain } from "@prisma/client";
 import {
   getStravaActivity,
   getStravaActivityStreams,
   getStravaActivityZones,
   mapStravaSportToSport,
+  stravaTerrain,
   formatPaceFromSpeed,
   decodePolyline,
 } from "@/lib/strava";
@@ -59,6 +60,7 @@ export async function syncStravaActivity(
       : null);
 
   const sport = mapStravaSportToSport(detailed.sport_type ?? detailed.type) as Sport;
+  const terrain = stravaTerrain(detailed.sport_type ?? detailed.type) as Terrain;
 
   const activity = await prisma.activity.upsert({
     where: { garminActivityId: stravaActivityId },
@@ -66,6 +68,7 @@ export async function syncStravaActivity(
       athleteId,
       garminActivityId: stravaActivityId,
       sport,
+      terrain,
       date: new Date(detailed.start_date),
       name: detailed.name,
       distance: detailed.distance,
@@ -86,8 +89,10 @@ export async function syncStravaActivity(
     },
     update: {
       name: detailed.name,
+      terrain,
       distance: detailed.distance,
       duration: detailed.moving_time,
+      elevationGain: detailed.total_elevation_gain,
       avgHR: detailed.average_heartrate ? Math.round(detailed.average_heartrate) : null,
       maxHR: detailed.max_heartrate ? Math.round(detailed.max_heartrate) : null,
       avgPace: formatPaceFromSpeed(detailed.average_speed),

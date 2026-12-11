@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogoFull } from "@/components/ui/Logo";
-import { DISTANCES, SPORTS } from "@/lib/race-options";
+import { DISTANCES, needsTrailFigures, raceFieldsFor, SPORTS } from "@/lib/race-options";
 
 type Step = "profile" | "event" | "availability" | "done";
 
@@ -36,6 +36,8 @@ export default function OnboardingPage() {
     weeklyHours: 8,
   });
 
+  // `sport` is the card the athlete picked; trail is stored as running on
+  // trail terrain. See raceFieldsFor.
   const [event, setEvent] = useState({
     name: "",
     sport: "RUNNING",
@@ -43,6 +45,8 @@ export default function OnboardingPage() {
     date: "",
     goalType: "FINISH",
     goalTime: "",
+    distanceKm: "",
+    elevationGainM: "",
   });
 
   // Asked before the plan is generated: supplying these afterwards would mean
@@ -91,7 +95,12 @@ export default function OnboardingPage() {
       const eventRes = await fetch("/api/athletes/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(event),
+        body: JSON.stringify({
+          ...event,
+          ...raceFieldsFor(event.sport),
+          distanceKm: trailEvent && event.distanceKm ? Number(event.distanceKm) : undefined,
+          elevationGainM: trailEvent && event.elevationGainM ? Number(event.elevationGainM) : undefined,
+        }),
       });
       if (!eventRes.ok) {
         // The endpoint validates the date and the enums and says which failed;
@@ -152,6 +161,7 @@ export default function OnboardingPage() {
   }
 
   const distances = DISTANCES[event.sport] ?? DISTANCES.RUNNING;
+  const trailEvent = needsTrailFigures(event.sport);
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)] flex flex-col items-center px-4 pt-10 pb-20">
@@ -306,15 +316,32 @@ export default function OnboardingPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="label">Distância</label>
-                <select className="input" value={event.distance}
-                  onChange={(e) => setEvent({ ...event, distance: e.target.value })}>
-                  {distances.map((d) => (
-                    <option key={d.value} value={d.value}>{d.label}</option>
-                  ))}
-                </select>
-              </div>
+              {trailEvent ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label">Distância (km)</label>
+                    <input type="number" className="input" min="1" max="500" step="0.1" required
+                      value={event.distanceKm} placeholder="32"
+                      onChange={(e) => setEvent({ ...event, distanceKm: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="label">Desnível (m D+)</label>
+                    <input type="number" className="input" min="0" max="30000" step="10"
+                      value={event.elevationGainM} placeholder="1800"
+                      onChange={(e) => setEvent({ ...event, elevationGainM: e.target.value })} />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="label">Distância</label>
+                  <select className="input" value={event.distance}
+                    onChange={(e) => setEvent({ ...event, distance: e.target.value })}>
+                    {distances.map((d) => (
+                      <option key={d.value} value={d.value}>{d.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="label">Data do evento</label>

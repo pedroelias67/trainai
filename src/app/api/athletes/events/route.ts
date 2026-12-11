@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-import { Sport, Distance, GoalType, Priority } from "@prisma/client";
+import { Sport, Distance, GoalType, Priority, Terrain } from "@prisma/client";
 import { getSessionUserId } from "@/lib/session";
 import { applyRacesToPlan, type ApplyResult } from "@/lib/secondary-races";
 import { sendWeekToWatch } from "@/lib/watch-sync";
@@ -28,7 +28,16 @@ const eventSchema = z.object({
     .optional()
     .or(z.literal("")),
   priority: z.nativeEnum(Priority).optional(),
-});
+  terrain: z.nativeEnum(Terrain).optional(),
+  // A trail race is its distance and its climbing; the Distance enum cannot
+  // say either. Bounded rather than free: 500 km and 40 000 m are typing
+  // slips, and a plan built from one would be absurd before anyone noticed.
+  distanceKm: z.coerce.number().positive().max(500, "Distância pouco plausível").optional(),
+  elevationGainM: z.coerce.number().int().nonnegative().max(30000, "Desnível pouco plausível").optional(),
+}).refine(
+  e => e.terrain !== "TRAIL" || (e.distanceKm != null && e.distanceKm > 0),
+  { message: "Indica a distância da prova de trail em km", path: ["distanceKm"] }
+);
 
 export async function POST(req: NextRequest) {
   const userId = await getSessionUserId();
@@ -54,6 +63,9 @@ export async function POST(req: NextRequest) {
         name: body.name,
         sport: body.sport,
         distance: body.distance,
+        terrain: body.terrain ?? "ROAD",
+        distanceKm: body.distanceKm ?? null,
+        elevationGainM: body.elevationGainM ?? null,
         date: new Date(body.date),
         goalType: body.goalType,
         goalTime: body.goalTime || null,

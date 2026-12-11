@@ -5,13 +5,38 @@
 // rather than copied — a second copy is how the distance labels would drift
 // apart from the enum the plan generator reads.
 
+/**
+ * What the athlete picks, which is not quite what gets stored.
+ *
+ * Trail is its own choice here because that is how a runner thinks of it, and
+ * stored as running on trail terrain because that is what it is. A trail plan
+ * contains road sessions — the easy run on tarmac, the intervals on a track —
+ * and a `TRAIL` sport would mislabel every one of them, besides breaking
+ * everything that reads `sport === "RUNNING"`: the watch export, the records,
+ * the VO2max estimate.
+ */
 export const SPORTS = [
   { value: "RUNNING", label: "Corrida", icon: "🏃" },
+  { value: "TRAIL", label: "Trail", icon: "⛰️" },
   { value: "TRIATHLON_SPRINT", label: "Triatlo Sprint", icon: "⚡" },
   { value: "TRIATHLON_OLYMPIC", label: "Triatlo Olímpico", icon: "🔱" },
   { value: "TRIATHLON_HALF", label: "Half Ironman", icon: "💪" },
   { value: "TRIATHLON_FULL", label: "Ironman", icon: "🔴" },
 ];
+
+/** The chosen card turned into what the event actually stores. */
+export function raceFieldsFor(choice: string): { sport: string; terrain: "ROAD" | "TRAIL" } {
+  return choice === "TRAIL"
+    ? { sport: "RUNNING", terrain: "TRAIL" }
+    : { sport: choice, terrain: "ROAD" };
+}
+
+/** And back again, for showing a stored race in the picker. */
+export const raceChoiceFor = (e: { sport: string; terrain?: string | null }) =>
+  e.terrain === "TRAIL" ? "TRAIL" : e.sport;
+
+/** Trail asks for figures instead of a distance from a list. */
+export const needsTrailFigures = (choice: string) => choice === "TRAIL";
 
 export const DISTANCES: Record<string, Array<{ value: string; label: string }>> = {
   RUNNING: [
@@ -21,6 +46,9 @@ export const DISTANCES: Record<string, Array<{ value: string; label: string }>> 
     { value: "MARATHON", label: "Maratona" },
     { value: "ULTRA", label: "Ultra" },
   ],
+  // One value, because the race is described by its own numbers rather than
+  // chosen from a list. The picker hides this menu for trail.
+  TRAIL: [{ value: "TRAIL", label: "Trail" }],
   TRIATHLON_SPRINT: [{ value: "SPRINT_TRIATHLON", label: "Triatlo Sprint" }],
   TRIATHLON_OLYMPIC: [{ value: "OLYMPIC_TRIATHLON", label: "Triatlo Olímpico" }],
   TRIATHLON_HALF: [{ value: "HALF_IRONMAN", label: "70.3 Half Ironman" }],

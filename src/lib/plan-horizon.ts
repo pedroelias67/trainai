@@ -109,7 +109,7 @@ export async function topUpPlanHorizon(planId: string, maxWeeks = 2): Promise<nu
     .map((week: any) => ({
       ...week,
       sessions: (week.sessions ?? []).map((raw: any) => ({
-        ...capLongRun(raw, plan.event.distance),
+        ...capLongRun(raw, plan.event),
         dayOfWeek: Number(raw.dayOfWeek),
       })),
     }));
@@ -143,6 +143,8 @@ export async function topUpPlanHorizon(planId: string, maxWeeks = 2): Promise<nu
               plannedDistance: s.plannedDistanceKm ?? null,
               plannedDuration: s.plannedDurationMin ?? null,
               plannedPace: s.plannedPace ?? null,
+              plannedElevation: s.plannedElevationM ?? null,
+              terrain: s.terrain === "TRAIL" ? "TRAIL" : "ROAD",
               isPriority: s.isPriority ?? (s.sessionType === "LONG" || s.sessionType === "BRICK"),
             };
           }),

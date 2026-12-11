@@ -190,6 +190,11 @@ model Event {
   name      String
   sport     Sport
   distance  Distance
+  terrain   Terrain  @default(ROAD)
+  // What the race actually is, when the Distance enum cannot say it. Required
+  // in practice for trail, where the pair is the whole description of the race.
+  distanceKm     Float?
+  elevationGainM Int?
   date      DateTime
   goalType  GoalType
   goalTime  String? // ex: "3:30:00" para maratona
@@ -261,6 +266,11 @@ model TrainingSession {
   plannedDistance  Float?
   plannedDuration  Float?
   plannedPace      String?
+  // Metres of climbing asked of this session. On trail this is the target that
+  // means something; the pace field is left empty, because a pace written
+  // against a climb is a number nobody can run to.
+  plannedElevation Float?
+  terrain          Terrain @default(ROAD)
   plannedZones     Json?
   // Machine-readable steps for watch export, written by the AI alongside the
   // prose. Parsing the prose loses structure — strides in a warmup, above all.
@@ -281,6 +291,9 @@ model Activity {
   athleteId         String
   garminActivityId  String?   @unique
   sport             Sport
+  // Strava's TrailRun, kept rather than flattened into a run: without it the
+  // weekly analysis judges a mountain against a target set on the flat.
+  terrain           Terrain   @default(ROAD)
   date              DateTime
   name              String?
   distance          Float? // metros
@@ -381,6 +394,15 @@ enum Gender {
   OTHER
 }
 
+// Road and trail are the same sport trained two different ways, not two
+// sports. A trail plan contains road sessions — the recovery run on tarmac,
+// the intervals on a track — so terrain belongs to the race and to each
+// activity, never to the athlete or to the sport field itself.
+enum Terrain {
+  ROAD
+  TRAIL
+}
+
 enum Sport {
   RUNNING
   CYCLING
@@ -397,6 +419,10 @@ enum Distance {
   HALF_MARATHON
   MARATHON
   ULTRA
+  // A trail race is not described by a distance: 32 km with 600 m of climbing
+  // and 32 km with 2500 m are different races. The figures that matter are on
+  // the event, in distanceKm and elevationGainM.
+  TRAIL
   SPRINT_TRIATHLON
   OLYMPIC_TRIATHLON
   HALF_IRONMAN

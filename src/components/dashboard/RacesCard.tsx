@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
-import { DISTANCES, DISTANCE_LABELS, formatGoalTime, GOAL_TYPES, PRIORITIES, SPORTS } from "@/lib/race-options";
+import { describeRace } from "@/lib/race-distances";
+import {
+  DISTANCES, DISTANCE_LABELS, formatGoalTime, GOAL_TYPES, needsTrailFigures,
+  PRIORITIES, raceFieldsFor, SPORTS,
+} from "@/lib/race-options";
 
 export type Race = {
   id: string;
@@ -12,6 +16,9 @@ export type Race = {
   date: string;
   sport: string;
   distance: string;
+  terrain?: string | null;
+  distanceKm?: number | null;
+  elevationGainM?: number | null;
   priority: string;
   goalType: string;
   goalTime: string | null;
@@ -42,6 +49,8 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
   const [editar, setEditar] = useState<string | null>(null);
   const [objetivo, setObjetivo] = useState({ goalType: "FINISH", goalTime: "" });
 
+  // `sport` here is what the athlete picked, which for trail is not what gets
+  // stored — raceFieldsFor does that translation on the way out.
   const [form, setForm] = useState({
     name: "",
     sport: "RUNNING",
@@ -50,7 +59,10 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
     priority: "B",
     goalType: "FINISH",
     goalTime: "",
+    distanceKm: "",
+    elevationGainM: "",
   });
+  const trail = needsTrailFigures(form.sport);
 
   async function adicionar(e: React.FormEvent) {
     e.preventDefault();
@@ -61,7 +73,12 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
       const res = await fetch("/api/athletes/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          ...raceFieldsFor(form.sport),
+          distanceKm: trail && form.distanceKm ? Number(form.distanceKm) : undefined,
+          elevationGainM: trail && form.elevationGainM ? Number(form.elevationGainM) : undefined,
+        }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? `Erro ao guardar a prova (${res.status})`);
@@ -165,7 +182,10 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
           </div>
           <p className="text-[var(--text-muted)] text-xs">
             {format(new Date(race.date), "d 'de' MMMM 'de' yyyy", { locale: pt })}
-            {DISTANCE_LABELS[race.distance] ? ` · ${DISTANCE_LABELS[race.distance]}` : ""}
+            {/* "Trail" on its own is not a distance; the race's own figures are. */}
+            {race.terrain === "TRAIL"
+              ? ` · ${describeRace(race)}`
+              : DISTANCE_LABELS[race.distance] ? ` · ${DISTANCE_LABELS[race.distance]}` : ""}
           </p>
           {!passada && (
             <p className="text-[var(--text-muted)] text-xs mt-0.5">
@@ -330,17 +350,52 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
                 {SPORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
-            <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1.5">Distância</label>
-              <select
-                value={form.distance}
-                onChange={e => setForm({ ...form, distance: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] text-sm outline-none"
-              >
-                {distancias.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
-              </select>
-            </div>
+            {trail ? (
+              // A trail race is not on any list: 32 km with 600 m of climbing
+              // and 32 km with 2500 m are different races, and the plan is
+              // built from the pair.
+              <div>
+                <label className="block text-xs text-[var(--text-muted)] mb-1.5">Distância (km)</label>
+                <input
+                  type="number" min="1" max="500" step="0.1" required
+                  value={form.distanceKm}
+                  onChange={e => setForm({ ...form, distanceKm: e.target.value })}
+                  placeholder="32"
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] text-sm outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs text-[var(--text-muted)] mb-1.5">Distância</label>
+                <select
+                  value={form.distance}
+                  onChange={e => setForm({ ...form, distance: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] text-sm outline-none"
+                >
+                  {distancias.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+                </select>
+              </div>
+            )}
           </div>
+
+          {trail && (
+            <div>
+              <label className="block text-xs text-[var(--text-muted)] mb-1.5">
+                Desnível positivo (m D+)
+              </label>
+              <input
+                type="number" min="0" max="30000" step="10"
+                value={form.elevationGainM}
+                onChange={e => setForm({ ...form, elevationGainM: e.target.value })}
+                placeholder="1800"
+                className="w-full px-3 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] text-sm outline-none"
+              />
+              <p className="mt-1.5 text-xs text-[var(--text-faint)]">
+                Vem no regulamento da prova. É o que diz se o percurso é ondulado ou duro, e é daqui
+                que sai o desnível semanal do teu plano.
+              </p>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs text-[var(--text-muted)] mb-1.5">Data</label>
