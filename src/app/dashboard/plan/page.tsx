@@ -47,15 +47,28 @@ export default async function PlanPage() {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  // Races already entered that no active plan covers — the state an account is
-  // left in when generation fails partway through the onboarding.
-  const pendingEvents = plan
-    ? []
-    : await prisma.event.findMany({
-        where: { athleteId: athlete.id, date: { gte: new Date() } },
-        orderBy: { date: "asc" },
-        select: { id: true, name: true, date: true, distance: true },
-      });
+  // Races already entered that no active plan covers.
+  //
+  // This used to be computed only when there was no plan at all, which left an
+  // athlete stuck on the day after their race: the block was over, the plan was
+  // still ACTIVE until the Monday cron archived it, and the only control that
+  // starts the next one lived inside the "no active plan" empty state. So the
+  // next race could be entered and never planned for, with nothing on screen
+  // explaining why.
+  const pendingEvents = await prisma.event.findMany({
+    where: {
+      athleteId: athlete.id,
+      date: { gte: new Date() },
+      trainingPlans: { none: { status: "ACTIVE" } },
+    },
+    orderBy: { date: "asc" },
+    select: { id: true, name: true, date: true, distance: true },
+  });
+
+  // The block is over: its race has been run and its last week has passed.
+  // Until the cron completes it, the plan is still the active one — true, and
+  // no reason to hide the door to the next block.
+  const blocoTerminado = !!plan && new Date(plan.endDate) < startOfToday;
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
@@ -116,10 +129,33 @@ export default async function PlanPage() {
                 line. Below sm they stack, and the actions sit in a row of their
                 own. The coach's notes are no longer inside the title column —
                 full width, they read as a paragraph instead of a ribbon. */}
+            {blocoTerminado && (
+              <div className="card mb-6 border-blue-500/30">
+                <h2 className="font-semibold text-[var(--text-primary)] text-sm">
+                  Este bloco chegou ao fim
+                </h2>
+                <p className="text-[var(--text-muted)] text-xs mt-1 leading-relaxed">
+                  {pendingEvents.length > 0
+                    ? "A prova foi corrida e o plano cumpriu o seu curso. Gera o plano da próxima — este fica guardado no teu histórico, com tudo o que treinaste."
+                    : "A prova foi corrida e o plano cumpriu o seu curso. Cria a próxima prova para começares o bloco seguinte."}
+                </p>
+                {pendingEvents.length > 0 ? (
+                  <GeneratePlanForEvent events={pendingEvents.map(e => ({ ...e, date: e.date.toISOString() }))} />
+                ) : (
+                  <Link href="/dashboard/profile" className="btn-primary inline-block text-xs py-2 mt-3">
+                    Criar a próxima prova
+                  </Link>
+                )}
+              </div>
+            )}
+
             <div className="mb-8">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-1">Plano ativo</p>
+                  <p className={`text-xs font-medium uppercase tracking-widest mb-1 ${
+                    blocoTerminado ? "text-blue-400" : "text-green-400"}`}>
+                    {blocoTerminado ? "Bloco terminado" : "Plano ativo"}
+                  </p>
                   <h1 className="text-2xl font-bold text-[var(--text-primary)]">{plan.event.name}</h1>
                   <p className="text-[var(--text-muted)] text-sm mt-1 first-letter:uppercase">
                     {format(new Date(plan.event.date), "d 'de' MMMM yyyy", { locale: pt })}

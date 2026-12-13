@@ -262,13 +262,30 @@ export async function POST(req: NextRequest) {
     // "the" active plan, and a second one would make that an arbitrary choice.
     const superseded = await prisma.trainingPlan.findMany({
       where: { athleteId: athlete.id, status: "ACTIVE" },
-      select: { id: true },
+      select: { id: true, endDate: true },
     });
     if (superseded.length > 0) {
-      await prisma.trainingPlan.updateMany({
-        where: { id: { in: superseded.map(p => p.id) } },
-        data: { status: "ARCHIVED" },
-      });
+      // A plan replaced halfway is archived; a plan whose last week has already
+      // passed is finished, and generating the next block is not what ended it.
+      // Lumping the two together was what made "arquivado" meaningless, and
+      // doing it here would undo the distinction the moment the athlete starts
+      // training for their next race — which is exactly when they do it.
+      const agora = new Date();
+      const terminados = superseded.filter(p => new Date(p.endDate) < agora).map(p => p.id);
+      const interrompidos = superseded.filter(p => new Date(p.endDate) >= agora).map(p => p.id);
+
+      if (terminados.length > 0) {
+        await prisma.trainingPlan.updateMany({
+          where: { id: { in: terminados } },
+          data: { status: "COMPLETED" },
+        });
+      }
+      if (interrompidos.length > 0) {
+        await prisma.trainingPlan.updateMany({
+          where: { id: { in: interrompidos } },
+          data: { status: "ARCHIVED" },
+        });
+      }
       // And their workouts come off the watch, or the athlete gets two a day.
       for (const old of superseded) await removePlanFromWatch(athlete.id, old.id);
     }
