@@ -9,7 +9,7 @@ const FEATURES = [
   { icon: "⌚", title: "Treinos no relógio", desc: "Envia os treinos da semana para Garmin, COROS, Suunto ou Wahoo através do Intervals.icu." },
   { icon: "🍎", title: "Nutrição personalizada", desc: "Plano de nutrição com calorias, macros e refeições adaptados ao teu treino." },
   { icon: "🔄", title: "Sincronização Strava", desc: "Liga o Strava e as atividades aparecem automaticamente, sem trabalho manual." },
-  { icon: "📱", title: "App móvel (PWA)", desc: "Instala no telemóvel e usa offline, com notificações de treino e temporizador integrado." },
+  { icon: "📱", title: "App móvel (PWA)", desc: "Instala no telemóvel e usa offline, com notificações de treino." },
 ];
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {

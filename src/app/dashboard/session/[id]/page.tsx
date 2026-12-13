@@ -7,7 +7,6 @@ import { LogoFull } from "@/components/ui/Logo";
 import { WorkoutExportButton } from "@/components/dashboard/WorkoutExportModal";
 import { SessionJournal } from "@/components/dashboard/SessionJournal";
 import NutritionPlan from "@/components/dashboard/NutritionPlan";
-import { WorkoutTimer } from "@/components/dashboard/WorkoutTimer";
 import { SessionDetailLoader } from "@/components/dashboard/SessionDetailLoader";
 import { sessionTypeLabel, sessionTypeDescription } from "@/lib/session-types";
 import { getSessionUserId } from "@/lib/session";
@@ -268,19 +267,6 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
             <p className="text-[var(--text-faint)] text-sm">Ainda sem atividade registada para este treino</p>
             <p className="text-[var(--text-faint)] text-xs mt-1">Será preenchido automaticamente após sincronização Strava</p>
           </div>
-        )}
-
-        {/* Workout timer — only for non-completed sessions */}
-        {!session.completed && !session.cancelled && (
-          <WorkoutTimer
-            sessionType={session.sessionType}
-            plannedDuration={session.plannedDuration}
-            sessionName={session.name}
-            warmup={session.warmup}
-            mainSet={session.mainSet}
-            cooldown={session.cooldown}
-            plannedPace={session.plannedPace}
-          />
         )}
 
         {/* Training journal */}

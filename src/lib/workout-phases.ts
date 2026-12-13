@@ -1,19 +1,9 @@
-// Turns a planned session into the phases the in-app timer counts through.
-// Kept apart from the component so it can be exercised directly by tests.
-
-export type Phase = {
-  label: string;
-  duration: number; // seconds, 0 = open-ended
-  color: string;
-  /** What to actually do during this phase, in the coach's words. */
-  hint?: string | null;
-};
-
-export type SessionText = {
-  warmup: string | null;
-  mainSet: string | null;
-  cooldown: string | null;
-};
+// Reads the structure out of a session written in prose: "6x800m com 2min de
+// recuperação" becomes repetitions, work and rest in seconds.
+//
+// This began as the in-app timer's parser and outlived it. What uses it now is
+// the watch: intervals-icu.ts turns these numbers into the steps an athlete
+// sees on their Garmin, which is where a workout is actually paced.
 
 function toSeconds(value: number, unit: string): number {
   return /^s/i.test(unit) ? value : value * 60;
@@ -107,100 +97,4 @@ function findRecovery(text: string, workSpan: { from: number; to: number }): num
     }
   }
   return best?.secs ?? null;
-}
-
-/**
- * Attaches each step's own description to the phases it covers, so the timer can
- * show what to do without the athlete scrolling back to the session breakdown.
- */
-function withHints(phases: Phase[], text: SessionText): Phase[] {
-  return phases.map(p => {
-    if (p.label.startsWith("Aquecimento")) return { ...p, hint: text.warmup };
-    if (p.label.startsWith("Arrefecimento") || p.label.startsWith("Alongamentos")) {
-      return { ...p, hint: text.cooldown };
-    }
-    if (p.label === "Recuperação" || p.label === "Transição T2") {
-      return { ...p, hint: "Trote muito leve ou caminhada. Recupera para atacar a próxima repetição." };
-    }
-    return { ...p, hint: text.mainSet };
-  });
-}
-
-export function buildPhases(
-  sessionType: string,
-  plannedDuration: number | null,
-  text: SessionText
-): Phase[] {
-  // plannedDuration is stored in minutes (the plan writes plannedDurationMin);
-  // every phase below is in seconds.
-  const total = (plannedDuration ?? 60) * 60;
-
-  // Sessions built on repetitions get one phase per rep rather than a single
-  // undifferentiated block, so the timer actually paces the set.
-  if (sessionType === "INTERVALS" || sessionType === "TEMPO") {
-    const spec = parseIntervals(text.mainSet);
-    if (spec) {
-      const warmupSecs = parseLeadingDuration(text.warmup) ?? Math.round(total * 0.20);
-      const cooldownSecs = parseLeadingDuration(text.cooldown) ?? Math.round(total * 0.15);
-      const work = sessionType === "TEMPO" ? "#f97316" : "#ef4444";
-
-      const phases: Phase[] = [{ label: "Aquecimento", duration: warmupSecs, color: "#22c55e" }];
-      for (let i = 1; i <= spec.reps; i++) {
-        phases.push({ label: `Série ${i}/${spec.reps}`, duration: spec.workSecs, color: work });
-        if (spec.restSecs && i < spec.reps) {
-          phases.push({ label: "Recuperação", duration: spec.restSecs, color: "#3b82f6" });
-        }
-      }
-      phases.push({ label: "Arrefecimento", duration: cooldownSecs, color: "#a1a1aa" });
-      return withHints(phases, text);
-    }
-  }
-
-  const phaseMap: Record<string, Phase[]> = {
-    EASY: [
-      { label: "Aquecimento", duration: Math.round(total * 0.15), color: "#22c55e" },
-      { label: "Corrida fácil", duration: Math.round(total * 0.75), color: "#3b82f6" },
-      { label: "Arrefecimento", duration: Math.round(total * 0.10), color: "#a1a1aa" },
-    ],
-    LONG: [
-      { label: "Aquecimento", duration: Math.round(total * 0.10), color: "#22c55e" },
-      { label: "Corrida longa", duration: Math.round(total * 0.80), color: "#3b82f6" },
-      { label: "Arrefecimento", duration: Math.round(total * 0.10), color: "#a1a1aa" },
-    ],
-    RECOVERY: [
-      { label: "Corrida suave", duration: total, color: "#52525b" },
-    ],
-    TEMPO: [
-      { label: "Aquecimento", duration: Math.round(total * 0.20), color: "#22c55e" },
-      { label: "Tempo", duration: Math.round(total * 0.60), color: "#f97316" },
-      { label: "Arrefecimento", duration: Math.round(total * 0.20), color: "#a1a1aa" },
-    ],
-    INTERVALS: [
-      { label: "Aquecimento", duration: Math.round(total * 0.20), color: "#22c55e" },
-      { label: "Intervalos", duration: Math.round(total * 0.60), color: "#ef4444" },
-      { label: "Arrefecimento", duration: Math.round(total * 0.20), color: "#a1a1aa" },
-    ],
-    SWIM: [
-      { label: "Aquecimento", duration: Math.round(total * 0.20), color: "#06b6d4" },
-      { label: "Série principal", duration: Math.round(total * 0.60), color: "#3b82f6" },
-      { label: "Arrefecimento", duration: Math.round(total * 0.20), color: "#a1a1aa" },
-    ],
-    BRICK: [
-      { label: "Bicicleta", duration: Math.round(total * 0.65), color: "#eab308" },
-      { label: "Transição T2", duration: 180, color: "#a855f7" },
-      { label: "Corrida", duration: Math.round(total * 0.32), color: "#f97316" },
-    ],
-    STRENGTH: [
-      { label: "Aquecimento", duration: 600, color: "#22c55e" },
-      // Fixed 10min warmup + 5min stretching: keep the main block positive on
-      // sessions shorter than that.
-      { label: "Força", duration: Math.max(total - 900, 300), color: "#a855f7" },
-      { label: "Alongamentos", duration: 300, color: "#a1a1aa" },
-    ],
-  };
-
-  return withHints(
-    phaseMap[sessionType] ?? [{ label: "Treino", duration: total, color: "#22c55e" }],
-    text
-  );
 }

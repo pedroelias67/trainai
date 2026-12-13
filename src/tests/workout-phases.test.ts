@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseIntervals, buildPhases } from "@/lib/workout-phases";
+import { parseIntervals } from "@/lib/workout-phases";
 
 // The coach's mainSet is free text written by the AI, so the parser is checked
 // against the shapes it actually produces — including the ones it must ignore.
@@ -90,73 +90,5 @@ describe("parseIntervals", () => {
     it("does not read a pace as a duration", () => {
       expect(parseIntervals("3x10min a 5:05/km, recuperação de 90s.")?.restSecs).toBe(90);
     });
-  });
-});
-
-describe("buildPhases", () => {
-  const noText = { warmup: null, mainSet: null, cooldown: null };
-
-  it("reads plannedDuration as minutes, not seconds", () => {
-    const phases = buildPhases("EASY", 40, noText);
-    expect(phases.reduce((sum, p) => sum + p.duration, 0)).toBe(40 * 60);
-    expect(phases[0].duration).toBe(6 * 60);
-  });
-
-  it("expands an interval set into one phase per rep", () => {
-    const phases = buildPhases("INTERVALS", 55, {
-      warmup: "15min progressivo Z2.",
-      mainSet: "5x3min Z5 com 2min de recuperação.",
-      cooldown: "10min trote leve.",
-    });
-    // warmup + 5 reps + 4 recoveries + cooldown
-    expect(phases).toHaveLength(11);
-    expect(phases[0]).toMatchObject({ label: "Aquecimento", duration: 15 * 60 });
-    expect(phases[1]).toMatchObject({ label: "Série 1/5", duration: 180 });
-    expect(phases[2]).toMatchObject({ label: "Recuperação", duration: 120 });
-    expect(phases.at(-1)).toMatchObject({ label: "Arrefecimento", duration: 10 * 60 });
-  });
-
-  it("does not trail a recovery after the last rep", () => {
-    const phases = buildPhases("INTERVALS", 50, {
-      warmup: null, mainSet: "4x2min com 1min recuperação.", cooldown: null,
-    });
-    expect(phases.at(-2)?.label).toBe("Série 4/4");
-  });
-
-  it("falls back to coarse phases when the set cannot be timed", () => {
-    const phases = buildPhases("INTERVALS", 50, {
-      warmup: null, mainSet: "6x800m a ritmo de 5K com 400m recuperação.", cooldown: null,
-    });
-    expect(phases.map(p => p.label)).toEqual(["Aquecimento", "Intervalos", "Arrefecimento"]);
-  });
-
-  it("keeps the strength main block positive on short sessions", () => {
-    expect(buildPhases("STRENGTH", 10, noText).every(p => p.duration > 0)).toBe(true);
-  });
-});
-
-describe("phase hints", () => {
-  const text = {
-    warmup: "10min Z1 + 4x30s acelerações.",
-    mainSet: "5x3min Z5 com 2min de recuperação.",
-    cooldown: "10min trote muito leve.",
-  };
-
-  it("gives each phase the step it belongs to", () => {
-    const phases = buildPhases("INTERVALS", 55, text);
-    expect(phases[0].hint).toBe(text.warmup);
-    expect(phases[1].hint).toBe(text.mainSet);
-    expect(phases[2].hint).toMatch(/Trote muito leve/);
-    expect(phases.at(-1)?.hint).toBe(text.cooldown);
-  });
-
-  it("hints the coarse phases too", () => {
-    const phases = buildPhases("EASY", 40, text);
-    expect(phases.map(p => p.hint)).toEqual([text.warmup, text.mainSet, text.cooldown]);
-  });
-
-  it("leaves the hint empty when the session has no description", () => {
-    expect(buildPhases("LONG", 90, { warmup: null, mainSet: null, cooldown: null })
-      .every(p => !p.hint)).toBe(true);
   });
 });
