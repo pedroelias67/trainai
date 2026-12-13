@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
   const activePlans = await prisma.trainingPlan.findMany({ where: { status: "ACTIVE" } });
 
   let updated = 0;
+  let completed = 0;
   let extended = 0;
   let restantes = false;
 
@@ -45,12 +46,19 @@ export async function GET(req: NextRequest) {
       updated++;
     }
 
-    // Archive plan if past end date — nothing left to extend either.
+    // A plan that reached its own end date did not fail — it finished, and
+    // that is a different thing from the two other ways a plan stops being
+    // active. A plan replaced by a regeneration is archived by the generate
+    // route; a plan the athlete puts aside is archived by the archive route.
+    // Only this branch means "ran its course", so only this branch completes.
+    // Until now everything ended up ARCHIVED, and a block seen through to the
+    // start line was indistinguishable from one abandoned in week two.
     if (new Date() > new Date(plan.endDate)) {
       await prisma.trainingPlan.update({
         where: { id: plan.id },
-        data: { status: "ARCHIVED" },
+        data: { status: "COMPLETED" },
       });
+      completed++;
       continue;
     }
 
@@ -103,5 +111,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ updated, extended, restantes, total: activePlans.length, relatorios });
+  return NextResponse.json({ updated, completed, extended, restantes, total: activePlans.length, relatorios });
 }

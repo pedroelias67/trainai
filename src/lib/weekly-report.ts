@@ -22,7 +22,7 @@ const weekForReport = {
     plannedDistance: true, plannedDuration: true, plannedPace: true,
     // On trail the pace field is empty on purpose and these two carry the
     // target instead; without them the analysis has nothing to judge by.
-    plannedElevation: true, terrain: true,
+    plannedElevation: true, terrain: true, athleteNote: true,
     warmup: true, mainSet: true, cooldown: true } },
   plan: {
     select: {

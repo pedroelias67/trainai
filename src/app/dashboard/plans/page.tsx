@@ -57,10 +57,15 @@ export default async function PlansHistoryPage() {
               const done = sessions.filter(s => s.completed).length;
               const km = sessions.reduce((sum, s) => sum + (s.activity?.distance ?? 0), 0) / 1000;
               const active = plan.status === "ACTIVE";
+              // "Arquivado" said the same thing about a block run to the start
+              // line and one put aside in week two. They are not the same, and
+              // the athlete is the person who most deserves the distinction.
+              const done_ = plan.status === "COMPLETED";
 
               return (
                 <Link key={plan.id} href={`/dashboard/plans/${plan.id}`}
-                  className={`card block hover:border-[var(--border-hover)] transition-colors ${active ? "border-green-500/30" : ""}`}>
+                  className={`card block hover:border-[var(--border-hover)] transition-colors ${
+                    active ? "border-green-500/30" : done_ ? "border-blue-500/20" : ""}`}>
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -68,9 +73,11 @@ export default async function PlansHistoryPage() {
                         <span className={`text-xs px-2 py-0.5 rounded-full border ${
                           active
                             ? "bg-green-500/10 text-green-400 border-green-500/20"
+                            : done_
+                            ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
                             : "bg-[var(--bg-hover)] text-[var(--text-muted)] border-[var(--border-hover)]"
                         }`}>
-                          {active ? "ativo" : "arquivado"}
+                          {active ? "ativo" : done_ ? "concluído" : "arquivado"}
                         </span>
                       </div>
                       <p className="text-[var(--text-muted)] text-xs mt-1">{plan.name}</p>

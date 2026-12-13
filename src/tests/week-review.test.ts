@@ -282,3 +282,46 @@ describe("trail na análise semanal", () => {
     expect(t).toContain("TERRENO: a subir");
   });
 });
+
+describe("a nota do atleta", () => {
+  // O caso que a motivou: 5:27/km numa prova com alvo de 4:48, e a razão era
+  // ter almoçado de mais. O campo existia desde o diário de treino e a análise
+  // nunca o via — lia cinco quilómetros lentos e concluía falta de forma.
+  const comNota = (nota: string | null) =>
+    formatWeekReview(reviewWeek(
+      [sessao({
+        id: "prova", sessionType: "RACE", name: "PROVA — São Silvestre",
+        plannedDistance: 10, plannedPace: "4:48/km", athleteNote: nota,
+        completed: true, activityId: "a1",
+      })],
+      [atividade({ id: "a1", distance: 9910, duration: 3245, avgPace: "5:27/km", avgHR: 154 })]
+    ));
+
+  it("leva à análise o que o atleta escreveu", () => {
+    const t = comNota("Estômago pesado nos primeiros km, comi muito ao almoço.");
+    expect(t).toContain('O ATLETA ESCREVEU: "Estômago pesado nos primeiros km, comi muito ao almoço."');
+  });
+
+  it("diz ao modelo que a nota tem precedência sobre o que ele inferiria", () => {
+    const t = comNota("Dormi mal.");
+    expect(t).toContain("O QUE O ATLETA ESCREVEU");
+    expect(t).toContain("precedência");
+    expect(t).toContain("não a trates como desculpa");
+  });
+
+  it("não diz nada quando não há nota", () => {
+    const t = comNota(null);
+    expect(t).not.toContain("O ATLETA ESCREVEU");
+    expect(t).not.toContain("O QUE O ATLETA ESCREVEU");
+  });
+
+  it("ignora uma nota que é só espaço em branco", () => {
+    const t = comNota("   \n  ");
+    expect(t).not.toContain("O ATLETA ESCREVEU");
+  });
+
+  it("põe a nota antes dos ritmos, porque é o que os explica", () => {
+    const t = comNota("Estômago pesado.");
+    expect(t.indexOf("O ATLETA ESCREVEU")).toBeLessThan(t.indexOf("ritmo km a km") === -1 ? Infinity : t.indexOf("ritmo km a km"));
+  });
+});

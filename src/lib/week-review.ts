@@ -45,6 +45,15 @@ export type PlannedRow = {
   terrain?: string | null;
   /** Metres of climbing asked of this session, where that is the target that means something. */
   plannedElevation?: number | null;
+  /**
+   * What the athlete wrote about this session.
+   *
+   * The app has had this field since the training journal, and the analysis
+   * never saw it: the athlete recorded that they had eaten too much at lunch
+   * and the coach read only a slow first five kilometres. Numbers say what
+   * happened; this is the only place that says why.
+   */
+  athleteNote?: string | null;
   completed: boolean;
   activityId: string | null;
 };
@@ -106,6 +115,8 @@ export type ReviewedSession = {
   planned: { distanceKm?: number; durationMin?: number; pace?: string; elevationM?: number };
   /** The ground the plan asked for. */
   terrain: "ROAD" | "TRAIL";
+  /** The athlete's own account of the session, when they wrote one. */
+  note?: string | null;
   /** The phases asked for, when the session has them. */
   structure: { warmup?: string; mainSet?: string; cooldown?: string } | null;
   /** What was run in its place, or null when the session was not done. */
@@ -170,6 +181,7 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
           ...(s.plannedElevation != null ? { elevationM: s.plannedElevation } : {}),
         },
         terrain: (s.terrain === "TRAIL" ? "TRAIL" : "ROAD") as "ROAD" | "TRAIL",
+        ...(s.athleteNote?.trim() ? { note: s.athleteNote.trim() } : {}),
         structure: s.warmup || s.mainSet || s.cooldown
           ? {
               ...(s.warmup ? { warmup: s.warmup } : {}),
@@ -234,6 +246,11 @@ export function formatWeekReview(review: WeekReview): string {
       );
     }
 
+    // Before the splits, because it explains them. A note is first-hand and
+    // the numbers are not: a heavy stomach and a cautious start look identical
+    // in a pace column, and only one of them is a training problem.
+    if (s.note) linhas.push(`    O ATLETA ESCREVEU: "${s.note}"`);
+
     // And the splits are how the block can be found inside the average.
     if (s.done.splits) {
       const km = s.done.splits
@@ -268,6 +285,18 @@ export function formatWeekReview(review: WeekReview): string {
     "sessão tem BLOCO PRINCIPAL, avalia o cumprimento pelos quilómetros do bloco na lista de",
     "ritmos km a km — e nunca pela média. O mesmo vale ao contrário: um bloco corrido muito acima",
     "do alvo é excesso de intensidade, ainda que a média do treino pareça certa.",
+    ...(review.sessions.some(s => s.note)
+      ? [
+          "",
+          "O QUE O ATLETA ESCREVEU. Onde aparece O ATLETA ESCREVEU, essa é a explicação em",
+          "primeira mão do que se passou na sessão, e tem precedência sobre o que inferirias dos",
+          "números. Um estômago pesado, uma noite mal dormida, uma partida travada pela multidão",
+          "ou uma dor são coisas que o ritmo não distingue de falta de forma — e tratar uma pela",
+          "outra leva a mudar o treino quando não era o treino que estava errado. Usa a nota para",
+          "explicar o desvio e diz ao atleta o que fazer com essa causa; não a trates como desculpa",
+          "nem a ignores.",
+        ]
+      : []),
     ...(review.sessions.some(s => s.done?.paceMeaningful === false) || review.sessions.some(s => s.terrain === "TRAIL")
       ? [
           "",
