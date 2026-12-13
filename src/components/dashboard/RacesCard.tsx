@@ -101,15 +101,23 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
       // A null plan means no active plan took this race in — either there is
       // none, or this one falls outside the weeks it covers.
       const semPlano = !data?.plan;
+      // Only a target race gets a plan of its own. A B or C race is run inside
+      // the plan built for the A race, which reads the calendar when it is
+      // generated and tapers or substitutes around what it finds. Offering to
+      // generate a plan FOR a secondary race would build the wrong block and
+      // supersede the right one.
+      const alvo = data?.priority === "A";
       setNota(
         data?.plan?.changes?.length
           ? data.plan.changes
-          : semPlano
+          : semPlano && alvo
             ? ["Prova guardada. Nenhum plano em vigor a cobre."]
-            : ["Prova guardada. O plano não tinha nada a mudar nesta semana."]
+            : semPlano
+              ? ["Prova guardada. Entra no plano da prova principal quando o gerares — ou no plano em vigor, se criares um que chegue até lá."]
+              : ["Prova guardada. O plano não tinha nada a mudar nesta semana."]
       );
       setPorPlanear(
-        semPlano && data?.id
+        semPlano && alvo && data?.id
           ? { id: data.id, name: data.name, date: data.date, distance: data.distance }
           : null
       );
