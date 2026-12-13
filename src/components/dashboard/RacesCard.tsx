@@ -185,11 +185,28 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
   // what the athlete comes here for is what is still ahead.
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-  const futuras = races.filter(r => new Date(r.date) >= hoje);
+  // The target race leads, whatever the calendar says.
+  //
+  // By date alone the race the whole plan is built for sinks below every 10K
+  // on the way to it — and those are precisely the races that are numerous.
+  // Within a grade the date still decides, so the order stays readable.
+  const ORDEM: Record<string, number> = { A: 0, B: 1, C: 2 };
+  const grau = (r: Race) => ORDEM[r.priority] ?? ORDEM.C;
+
+  const futuras = races
+    .filter(r => new Date(r.date) >= hoje)
+    .sort((a, b) => grau(a) - grau(b) || +new Date(a.date) - +new Date(b.date));
+
+  // Races already run stay in calendar order, newest first. Sorting history by
+  // importance would only make it harder to find a race by when it happened.
   const passadas = races.filter(r => new Date(r.date) < hoje).reverse();
 
   function linha(race: Race, passada: boolean) {
     const alvo = race.id === targetEventId;
+    // The race being trained for, given the weight it has. Not conditional on
+    // a plan existing: it is the A race before the plan is generated too, and
+    // that is exactly when the athlete is looking for it.
+    const destaque = !passada && race.priority === "A";
     // Offering to delete a race a plan was built for would only produce a
     // refusal: the plan points at it.
     const podeApagar = !alvo && !race.hasPlans;
@@ -197,13 +214,21 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
     return (
       <div
         key={race.id}
-        className={`flex items-center justify-between gap-3 py-2.5 border-b border-[var(--border)] last:border-0 ${passada ? "opacity-60" : ""}`}
+        className={`flex items-center justify-between gap-3 ${
+          destaque
+            ? "p-3 mb-1 rounded-xl border border-amber-500/25 bg-amber-500/5"
+            : "py-2.5 border-b border-[var(--border)] last:border-0"
+        } ${passada ? "opacity-60" : ""}`}
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-[var(--text-primary)] text-sm font-medium truncate">{race.name}</p>
+            <p className={`text-[var(--text-primary)] truncate ${
+              destaque ? "text-[15px] font-semibold" : "text-sm font-medium"
+            }`}>{race.name}</p>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${PRIORITY_STYLE[race.priority] ?? PRIORITY_STYLE.C}`}>
-              {race.priority}
+              {/* A bare "A" is the coach's shorthand, not the athlete's. On the
+                  race that matters most it is worth the four extra words. */}
+              {destaque ? "A · prova principal" : race.priority}
             </span>
             {alvo && (
               <span className="text-green-400 text-[10px] bg-green-500/10 border border-green-500/20 px-1.5 py-0.5 rounded-full">
