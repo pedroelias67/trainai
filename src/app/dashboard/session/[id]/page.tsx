@@ -74,6 +74,18 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
   const ritmoAlvo = ritmo(session.plannedPace);
   const trilho = session.terrain === "TRAIL";
 
+  // The target pace belongs to the main block, while the distance and duration
+  // beside it belong to the whole session. Shown as a plain "alvo" the two
+  // contradict each other: a tempo of 5,3 km at 5:00/km reads as 26 minutes
+  // next to the 34 the plan asked for, and an athlete who ran the block
+  // perfectly sees an average that misses the target by half a minute.
+  //
+  // The coach is already told to judge by the block and never by the average.
+  // This says the same thing on screen. A session with no block — an easy run,
+  // a long run — has one pace throughout, and there the word "alvo" is right.
+  const alvoDoBloco = !!session.mainSet;
+  const palavraAlvo = alvoDoBloco ? "no bloco" : "alvo";
+
   // The three numbers at the top: what was run, with the target as small print.
   const metricas = feito
     ? [
@@ -98,7 +110,7 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
           : {
               valor: ritmoFeito.valor,
               rotulo: ritmoFeito.unidade,
-              alvo: session.plannedPace ? `${ritmoAlvo.valor} alvo` : null,
+              alvo: session.plannedPace ? `${ritmoAlvo.valor} ${palavraAlvo}` : null,
             },
       ]
     : [
@@ -109,7 +121,7 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
               valor: session.plannedElevation != null ? Math.round(session.plannedElevation).toString() : "—",
               rotulo: "m D+ planeados", alvo: null,
             }
-          : { valor: ritmoAlvo.valor, rotulo: `${ritmoAlvo.unidade} alvo`, alvo: null },
+          : { valor: ritmoAlvo.valor, rotulo: `${ritmoAlvo.unidade} ${palavraAlvo}`, alvo: null },
       ];
 
   // Everything the watch recorded that we already store. All of it is filled in
