@@ -12,7 +12,22 @@ type Event = { id: string; name: string; date: string; distance: string };
  * onboarding, which asks for the race again and leaves the first one behind as a
  * duplicate.
  */
-export function GeneratePlanForEvent({ events }: { events: Event[] }) {
+/**
+ * `heading` and `framed` exist because this is shown in two places that mean
+ * different things. On the plan page it is a way back for a race left behind,
+ * and stands alone. Beside the form that just created the race it is the next
+ * step, and "Já tens esta prova criada" would be an odd thing to say about a
+ * race entered four seconds ago.
+ */
+export function GeneratePlanForEvent({
+  events,
+  heading,
+  framed = true,
+}: {
+  events: Event[];
+  heading?: string;
+  framed?: boolean;
+}) {
   const router = useRouter();
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,11 +58,19 @@ export function GeneratePlanForEvent({ events }: { events: Event[] }) {
 
   if (events.length === 0) return null;
 
+  const titulo =
+    heading ??
+    (events.length === 1 ? "Já tens esta prova criada:" : "Já tens estas provas criadas:");
+
   return (
-    <div className="mt-8 pt-6 border-t border-[var(--border)] text-left max-w-md mx-auto">
-      <p className="text-[var(--text-secondary)] text-sm font-medium mb-3">
-        {events.length === 1 ? "Já tens esta prova criada:" : "Já tens estas provas criadas:"}
-      </p>
+    <div
+      className={
+        framed
+          ? "mt-8 pt-6 border-t border-[var(--border)] text-left max-w-md mx-auto"
+          : "text-left"
+      }
+    >
+      <p className="text-[var(--text-secondary)] text-sm font-medium mb-3">{titulo}</p>
       <div className="space-y-2">
         {events.map((e) => (
           <div key={e.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border-hover)] bg-[var(--bg-subtle)]">

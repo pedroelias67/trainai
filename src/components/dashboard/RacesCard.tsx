@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 import { describeRace } from "@/lib/race-distances";
+import { GeneratePlanForEvent } from "@/components/dashboard/GeneratePlanForEvent";
 import {
   DISTANCES, DISTANCE_LABELS, formatGoalTime, GOAL_TYPES, needsTrailFigures,
   PRIORITIES, raceFieldsFor, SPORTS,
@@ -45,6 +46,18 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nota, setNota] = useState<string[] | null>(null);
+  /**
+   * A race just created that no plan covers.
+   *
+   * Adding a race usually needs no new plan: the one in force absorbs it, and
+   * the note above says what moved. But a race the plan cannot reach — the next
+   * target, after this block ends — needs its own, and the only control that
+   * made one lived on another page. The athlete had to know to go there. Most
+   * of the time nothing told them, so the race sat there unplanned.
+   */
+  const [porPlanear, setPorPlanear] = useState<
+    { id: string; name: string; date: string; distance: string } | null
+  >(null);
   const [apagar, setApagar] = useState<string | null>(null);
   const [editar, setEditar] = useState<string | null>(null);
   const [objetivo, setObjetivo] = useState({ goalType: "FINISH", goalTime: "" });
@@ -85,10 +98,20 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
 
       // What it moved in the plan, so a missing long run is explained rather
       // than discovered.
+      // A null plan means no active plan took this race in — either there is
+      // none, or this one falls outside the weeks it covers.
+      const semPlano = !data?.plan;
       setNota(
         data?.plan?.changes?.length
           ? data.plan.changes
-          : ["Prova guardada. O plano não tinha nada a mudar nesta semana."]
+          : semPlano
+            ? ["Prova guardada. Nenhum plano em vigor a cobre."]
+            : ["Prova guardada. O plano não tinha nada a mudar nesta semana."]
+      );
+      setPorPlanear(
+        semPlano && data?.id
+          ? { id: data.id, name: data.name, date: data.date, distance: data.distance }
+          : null
       );
       setForm({ ...form, name: "", date: "", goalTime: "" });
       setAberto(false);
@@ -316,6 +339,15 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
           {nota.map((linha, i) => (
             <p key={i} className="text-xs text-[var(--text-secondary)]">{linha}</p>
           ))}
+          {porPlanear && (
+            <div className="pt-1">
+              <GeneratePlanForEvent
+                events={[porPlanear]}
+                heading="Esta prova precisa do plano dela:"
+                framed={false}
+              />
+            </div>
+          )}
         </div>
       )}
 
