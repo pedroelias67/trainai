@@ -27,7 +27,36 @@ export type SecondaryRace = {
   distance: string;
   sport: string;
   priority: RacePriority;
+  /** TIME, FINISH, PODIUM… Only TIME carries a target worth racing to. */
+  goalType?: string | null;
+  /** "49:00" or "1:45:00", as the athlete typed it. */
+  goalTime?: string | null;
 };
+
+/**
+ * The pace a goal time asks for, as "4:54/km".
+ *
+ * The athlete sets a time on a B race and nothing read it: the race reached the
+ * plan with a name, a date and a distance, so the coach invented a race-day
+ * pace. One athlete asked for 49:00 over 10 km and was given 4:35/km — 45:50,
+ * three minutes faster than the race he had entered.
+ */
+export function goalPacePerKm(goalTime: string | null | undefined, distance: string): string | null {
+  if (!goalTime) return null;
+  const km = RACE_KM[distance];
+  if (!km) return null;
+
+  const partes = goalTime.split(":").map(Number);
+  if (partes.some(n => !Number.isFinite(n) || n < 0)) return null;
+  const segundos =
+    partes.length === 3 ? partes[0] * 3600 + partes[1] * 60 + partes[2]
+    : partes.length === 2 ? partes[0] * 60 + partes[1]
+    : null;
+  if (segundos == null || segundos <= 0) return null;
+
+  const porKm = Math.round(segundos / km);
+  return `${Math.floor(porKm / 60)}:${String(porKm % 60).padStart(2, "0")}/km`;
+}
 
 /** A session as the skeleton carries it, before it becomes a row. */
 export type SkeletonSession = {
@@ -98,7 +127,7 @@ function sessaoDeProva(race: SecondaryRace): SkeletonSession {
     name: race.name,
     plannedDistanceKm: RACE_KM[race.distance] ?? null,
     plannedDurationMin: null,
-    plannedPace: null,
+    plannedPace: goalPacePerKm(race.goalTime, race.distance),
     isPriority: true,
   };
 }
@@ -314,7 +343,8 @@ export async function otherRacesInPlan(
       date: { gte: from, lt: targetDate },
     },
     orderBy: { date: "asc" },
-    select: { name: true, date: true, distance: true, sport: true, priority: true },
+    select: { name: true, date: true, distance: true, sport: true, priority: true,
+              goalType: true, goalTime: true },
   });
   return eventos.map(e => ({
     name: e.name,
@@ -322,6 +352,8 @@ export async function otherRacesInPlan(
     distance: e.distance,
     sport: e.sport,
     priority: e.priority as RacePriority,
+    goalType: e.goalType,
+    goalTime: e.goalTime,
   }));
 }
 
@@ -351,7 +383,14 @@ export function secondaryRaceGuidance(races: SecondaryRace[]): string {
 
   const linhas = races.map(r => {
     const km = RACE_KM[r.distance];
-    return `- ${diaCivil(r.date)} — ${r.name} (${r.distance}${km ? `, ${km} km` : ""}), prioridade ${r.priority}`;
+    const ritmo = goalPacePerKm(r.goalTime, r.distance);
+    const objetivo =
+      r.goalType === "TIME" && r.goalTime
+        ? `, objetivo ${r.goalTime}${ritmo ? ` (${ritmo})` : ""}`
+        : r.goalType === "FINISH"
+          ? ", sem tempo alvo"
+          : "";
+    return `- ${diaCivil(r.date)} — ${r.name} (${r.distance}${km ? `, ${km} km` : ""}), prioridade ${r.priority}${objetivo}`;
   });
 
   return [
@@ -365,6 +404,8 @@ export function secondaryRaceGuidance(races: SecondaryRace[]): string {
     "  não se acrescenta a ele. Nada de qualidade na véspera.",
     "- Em qualquer dos casos, a prova aparece como sessão RACE no dia exato em que se corre, e a",
     "  progressão para o objetivo principal não é interrompida por ela.",
+    "- Quando a prova tem tempo alvo, é esse o ritmo da sessão RACE e é a ele que os estímulos da",
+    "  semana anterior devem saber. Não inventes um ritmo de prova diferente do que o atleta pediu.",
   ].join("\n");
 }
 
@@ -558,7 +599,14 @@ export async function applyRacesToPlan(athleteId: string, planId: string): Promi
  */
 export function placeTargetRace<W extends SkeletonWeek>(
   weeks: W[],
-  race: { name: string; date: Date; distance: string; sport: string },
+  race: {
+    name: string;
+    date: Date;
+    distance: string;
+    sport: string;
+    /** The target the athlete set. Absent means the model's pace stands. */
+    goalTime?: string | null;
+  },
   planStart: Date
 ): { weeks: W[]; moved: boolean } {
   if (weeks.length === 0) return { weeks, moved: false };
@@ -583,6 +631,13 @@ export function placeTargetRace<W extends SkeletonWeek>(
     sessionType: "RACE",
     name: race.name,
     plannedDistanceKm: RACE_KM[race.distance] ?? null,
+    // The athlete's own target, not whatever the model guessed for this day.
+    // Falls back to what was already there when no time was set, so a "finish
+    // it" race does not lose a pace the coach had a reason for.
+    plannedPace:
+      goalPacePerKm(race.goalTime, race.distance) ??
+      alvo.sessions.find(s => s.sessionType === "RACE")?.plannedPace ??
+      null,
     isPriority: true,
   } as SkeletonSession;
 

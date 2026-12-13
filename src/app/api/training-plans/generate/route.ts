@@ -253,7 +253,10 @@ export async function POST(req: NextRequest) {
     // leaving a warm-up jog on race morning and a 10K the day after.
     const alvo = placeTargetRace(
       planData.weeks,
-      { name: event.name, date: event.date, distance: event.distance, sport: event.sport },
+      {
+        name: event.name, date: event.date, distance: event.distance, sport: event.sport,
+        goalTime: event.goalType === "TIME" ? event.goalTime : null,
+      },
       planStart
     );
     planData.weeks = alvo.weeks;
