@@ -29,6 +29,7 @@ type Run = {
   sizeBytes: number | null;
   rowCount: number | null;
   sentTo: string | null;
+  messageId: string | null;
   error: string | null;
 };
 
@@ -379,9 +380,14 @@ function History({ runs }: { runs: Run[] }) {
   const COR: Record<string, string> = {
     OK: "text-green-400", FAILED: "text-red-400", SKIPPED: "text-[var(--text-faint)]",
   };
-  const PALAVRA: Record<string, string> = {
-    OK: "feita", FAILED: "falhou", SKIPPED: "não era hoje",
-  };
+  // "feita" was a lie for an email: the copy was built and Resend accepted it,
+  // which is not the same as it arriving. A panel that shows green while the
+  // mailbox stays empty is the failure this history was built to prevent.
+  const palavra = (r: Run) =>
+    r.status === "FAILED" ? "falhou"
+    : r.status === "SKIPPED" ? "não era hoje"
+    : r.destination === "EMAIL" ? "aceite pelo Resend"
+    : "descarregada";
 
   return (
     <div className="card">
@@ -399,14 +405,26 @@ function History({ runs }: { runs: Run[] }) {
                 {r.trigger === "SCHEDULED" ? " · automática" : ""}
               </span>
               <span className={COR[r.status] ?? "text-[var(--text-muted)]"}>
-                {PALAVRA[r.status] ?? r.status}
+                {palavra(r)}
                 {r.status === "OK" && r.rowCount != null ? ` · ${r.rowCount} registos · ${tamanho(r.sizeBytes)}` : ""}
                 {r.error ? ` · ${r.error}` : ""}
               </span>
+              {r.messageId && (
+                <span className="basis-full text-[11px] text-[var(--text-faint)]">
+                  id {r.messageId} — vê a entrega em{" "}
+                  <a href="https://resend.com/emails" target="_blank" rel="noopener noreferrer"
+                     className="underline hover:text-[var(--text-muted)]">resend.com/emails</a>
+                </span>
+              )}
             </li>
           ))}
         </ul>
       )}
+      <p className="mt-3 text-[11px] text-[var(--text-faint)] leading-relaxed">
+        «Aceite pelo Resend» é tudo o que a aplicação consegue saber sozinha: que a cópia foi feita
+        e entregue ao serviço de email. Se não chegou à caixa, o motivo está no Resend — caixa de
+        spam, recusa do destinatário, ou o anexo comprimido barrado pelo Gmail.
+      </p>
     </div>
   );
 }

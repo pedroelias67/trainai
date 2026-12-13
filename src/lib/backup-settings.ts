@@ -82,6 +82,8 @@ export type RunRecord = {
   rowCount?: number | null;
   counts?: Record<string, number> | null;
   sentTo?: string | null;
+  /** Resend's own id for the message, when there is one. */
+  messageId?: string | null;
   error?: string | null;
 };
 
@@ -98,6 +100,7 @@ export async function recordRun(r: RunRecord, startedAt = new Date()) {
       rowCount: r.rowCount ?? null,
       counts: (r.counts ?? undefined) as never,
       sentTo: r.sentTo ?? null,
+      messageId: r.messageId ?? null,
       // Truncated: a stack trace in a status panel is noise, and the full one
       // is in Sentry.
       error: r.error ? r.error.slice(0, 500) : null,

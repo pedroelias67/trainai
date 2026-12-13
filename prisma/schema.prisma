@@ -541,6 +541,8 @@ model BackupRun {
   /// Contagens por tabela, para se ver o que a cópia levou.
   counts      Json?
   sentTo      String?
+  /// O id que o Resend devolveu. Sem isto, "aceite" não se consegue confirmar.
+  messageId   String?
   error       String?
 
   @@index([startedAt])

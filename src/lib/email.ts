@@ -25,9 +25,21 @@ function resend(): Resend {
  * catch: a rejected address or a bad key looks exactly like a delivered email.
  *
  * A rate limit is waited out rather than reported — see email-retry.ts.
+ *
+ * What returning without throwing means, precisely: Resend ACCEPTED the
+ * message. Not that it was delivered, and not that it reached an inbox rather
+ * than a spam folder. The id is handed back so that difference can actually be
+ * checked afterwards instead of assumed — a backup whose panel says "done"
+ * while nothing arrived is the exact failure the panel exists to prevent.
  */
-async function send(message: Parameters<Resend["emails"]["send"]>[0]) {
-  await enviarComEspera(async () => (await resend().emails.send(message)).error);
+async function send(message: Parameters<Resend["emails"]["send"]>[0]): Promise<string | null> {
+  let id: string | null = null;
+  await enviarComEspera(async () => {
+    const r = await resend().emails.send(message);
+    id = r.data?.id ?? null;
+    return r.error;
+  });
+  return id;
 }
 
 const FROM = process.env.FROM_EMAIL ?? "TrainAI <noreply@trainai.pedroelias.com>";
@@ -371,14 +383,14 @@ export async function sendBackupEmail(opts: {
   rowCount: number;
   counts: Record<string, number>;
   skipped?: string[];
-}) {
+}): Promise<string | null> {
   const kb = Math.round(opts.gzipped.length / 1024);
   const maiores = Object.entries(opts.counts)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4)
     .map(([nome, n]) => ({ label: nome, value: String(n) }));
 
-  await send({
+  return send({
     from: FROM,
     to: opts.to,
     subject: `Cópia de segurança — ${opts.takenAt.toISOString().slice(0, 10)}`,

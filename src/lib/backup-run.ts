@@ -20,6 +20,8 @@ export type RunOutcome = {
   sizeBytes?: number;
   rowCount?: number;
   counts?: Record<string, number>;
+  /** Resend's id. "Accepted by Resend" is all an OK here claims. */
+  messageId?: string | null;
   error?: string;
 };
 
@@ -53,7 +55,7 @@ export async function runBackupToEmail(
     const gzipped = gzipSync(Buffer.from(json, "utf8"));
     const total = rowCount(backup);
 
-    await sendBackupEmail({
+    const messageId = await sendBackupEmail({
       to: destino,
       filename: `${backupFilename(startedAt)}.gz`,
       gzipped,
@@ -65,12 +67,13 @@ export async function runBackupToEmail(
 
     await recordRun({
       trigger: opts.trigger, destination: "EMAIL", status: "OK",
-      sizeBytes: gzipped.length, rowCount: total, counts: backup.counts, sentTo: destino,
+      sizeBytes: gzipped.length, rowCount: total, counts: backup.counts,
+      sentTo: destino, messageId,
     }, startedAt);
 
     return {
       status: "OK", sentTo: destino, sizeBytes: gzipped.length,
-      rowCount: total, counts: backup.counts,
+      rowCount: total, counts: backup.counts, messageId,
     };
   } catch (e) {
     const mensagem = e instanceof Error ? e.message : "erro desconhecido";
