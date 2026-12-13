@@ -55,15 +55,27 @@ export default async function PlanPage() {
   // starts the next one lived inside the "no active plan" empty state. So the
   // next race could be entered and never planned for, with nothing on screen
   // explaining why.
-  const pendingEvents = await prisma.event.findMany({
+  const porCobrir = await prisma.event.findMany({
     where: {
       athleteId: athlete.id,
       date: { gte: new Date() },
       trainingPlans: { none: { status: "ACTIVE" } },
     },
     orderBy: { date: "asc" },
-    select: { id: true, name: true, date: true, distance: true },
+    select: { id: true, name: true, date: true, distance: true, priority: true },
   });
+
+  // Only a target race gets a plan. A B or C race is run inside the plan built
+  // for the A race, which reads the calendar as it is generated and eases the
+  // days around it. Offering to generate one FOR a secondary race would aim
+  // the block at the wrong day and supersede the right plan — and it offered
+  // exactly that, right after the athlete marked the race as secondary.
+  //
+  // The fallback matters: an athlete whose only pending race is a B still
+  // needs a way out, or the page has no door at all. Onboarding defaults to A,
+  // so this is the uncommon path.
+  const alvos = porCobrir.filter(e => e.priority === "A");
+  const pendingEvents = alvos.length > 0 ? alvos : porCobrir;
 
   // The plan is over: its race has been run and its last week has passed.
   // Until the cron completes it, the plan is still the active one — true, and
