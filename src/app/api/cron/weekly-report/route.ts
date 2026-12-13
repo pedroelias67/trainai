@@ -11,6 +11,7 @@ import { emailWeekReport } from "@/lib/weekly-report";
 import { orderByLongestWait } from "@/lib/report-queue";
 import { otherRacesInPlan } from "@/lib/secondary-races";
 import { garminSummaryForAdaptation, syncGarminDays } from "@/lib/garmin-sync";
+import { syncRestingHR } from "@/lib/resting-hr";
 import { estimateThresholdPace, nameForSessionType, paceForSessionType } from "@/lib/threshold-pace";
 import { sendWeekToWatch } from "@/lib/watch-sync";
 import * as Sentry from "@sentry/nextjs";
@@ -242,6 +243,11 @@ export async function GET(req: NextRequest) {
         // so the week being adjusted is read from fresh data rather than
         // whatever was last pulled.
         await syncGarminDays(athlete.id);
+        // And the resting rate the watch has been measuring all along. The
+        // zones every target in the plan is written against are built on it,
+        // and it drifts with fitness, so a figure typed in once at signup goes
+        // quietly wrong over a season.
+        await syncRestingHR(athlete.id);
         const medido = await garminSummaryForAdaptation(athlete.id);
 
         const wellnessSummary = [medido, declarado].filter(Boolean).join("\n\n")
