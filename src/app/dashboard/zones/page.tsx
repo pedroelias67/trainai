@@ -3,6 +3,15 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { LogoFull } from "@/components/ui/Logo";
 import { calculateHRZones, calculatePaceZones, calculatePowerZones } from "@/lib/training-zones";
+
+/**
+ * A resting heart rate used only to show what the athlete is missing.
+ *
+ * Never stored and never used for their real zones: it exists so the warning
+ * can put two numbers next to each other instead of asserting a difference.
+ * 50 is an unremarkable figure for someone who runs five times a week.
+ */
+const REPOUSO_EXEMPLO = 50;
 import { getSessionUserId } from "@/lib/session";
 
 const NAV_ITEMS = [
@@ -28,6 +37,11 @@ export default async function ZonesPage() {
   if (!athlete) redirect("/onboarding");
 
   const hrZones = athlete.maxHR ? calculateHRZones(athlete.maxHR, athlete.restingHR ?? undefined) : null;
+  // Shown side by side when no resting rate is stored, so the gap between the
+  // two methods is a number the athlete can see rather than a claim.
+  const zonasSoMax = athlete.maxHR && !athlete.restingHR ? calculateHRZones(athlete.maxHR) : null;
+  const zonasExemplo =
+    athlete.maxHR && !athlete.restingHR ? calculateHRZones(athlete.maxHR, REPOUSO_EXEMPLO) : null;
   const paceZones = athlete.ltPace ? calculatePaceZones(athlete.ltPace) : null;
   const powerZones = athlete.ftp ? calculatePowerZones(athlete.ftp) : null;
 
@@ -90,11 +104,35 @@ export default async function ZonesPage() {
                 <h2 className="font-bold text-[var(--text-primary)]">Zonas de FC</h2>
                 <span className="text-xs text-[var(--text-muted)]">FC Máx: {athlete.maxHR} bpm</span>
               </div>
-              <p className="text-xs text-[var(--text-faint)] mb-4">
-                {athlete.restingHR
-                  ? `Método Karvonen (reserva de FC) · FC repouso: ${athlete.restingHR} bpm`
-                  : "Baseado na FC Máxima (adiciona FC repouso para método Karvonen mais preciso)"}
-              </p>
+              {athlete.restingHR ? (
+                <p className="text-xs text-[var(--text-faint)] mb-4">
+                  Método Karvonen (reserva de FC) · FC repouso: {athlete.restingHR} bpm
+                </p>
+              ) : (
+                /* Not a footnote. Without a resting heart rate the zones below
+                   are a flat percentage of maximum, which sits a whole zone
+                   lower than the reserve method — so easy runs come back
+                   reading Z4 and the athlete concludes they ran too hard when
+                   the zones were simply wrong. Saying "mais preciso" in faint
+                   grey made a wrong answer sound like a refinement. */
+                <div className="mb-4 p-3 rounded-xl border border-amber-500/30 bg-amber-500/5">
+                  <p className="text-xs text-amber-300 font-medium">
+                    Falta a tua FC de repouso — estas zonas estão largas de mais.
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                    Sem ela, as zonas são uma percentagem simples da FC máxima: a{" "}
+                    <strong>Z2 fica em {zonasSoMax![1].low}–{zonasSoMax![1].high} bpm</strong>. Pelo método
+                    de Karvonen, que usa a reserva, com uma FC de repouso de {REPOUSO_EXEMPLO} a mesma Z2
+                    seria <strong>{zonasExemplo![1].low}–{zonasExemplo![1].high} bpm</strong>. É quase uma
+                    zona inteira de diferença: corridas fáceis aparecem como Z4 e parece que treinaste
+                    de mais quando só as zonas estavam erradas.
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed">
+                    Mede-a de manhã, deitado, antes de te levantares, três dias seguidos, e guarda a mais
+                    baixa no perfil.
+                  </p>
+                </div>
+              )}
               <div className="space-y-3">
                 {hrZones!.map((zone, i) => (
                   <div key={i} className="flex items-center gap-4">
