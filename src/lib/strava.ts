@@ -42,6 +42,14 @@ export interface StravaActivity {
     moving_time: number;
     average_speed: number;
     average_heartrate?: number;
+    /**
+     * Metres gained or lost in this kilometre. Strava has always sent it and
+     * we threw it away, which left the average gradient as the only thing the
+     * app knew about a course — and an average cannot see a climb. A race with
+     * 128 m packed into one kilometre and a gently rolling 10K both come out at
+     * 13 m/km, and only one of them makes pace meaningless.
+     */
+    elevation_difference?: number;
     split: number;
   }>;
   laps?: Array<{

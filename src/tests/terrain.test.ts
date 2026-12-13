@@ -84,3 +84,58 @@ describe("climbPerKm e describeClimb", () => {
     expect(describeClimb({ elevationGain: 420 })).toBe("D+ 420 m");
   });
 });
+
+describe("subida concentrada", () => {
+  // A prova de 12/12: 128 m em 9,91 km dá 12,9 m/km e o módulo classificou-a
+  // como estrada plana. Mas o km 4 levava a rampa toda, e uma média não a vê.
+  const prova = [
+    { km: 1, pace: "5:57/km", elevation: 4 },
+    { km: 2, pace: "5:33/km", elevation: 6 },
+    { km: 3, pace: "5:46/km", elevation: 21 },
+    { km: 4, pace: "6:19/km", elevation: 62 },
+    { km: 5, pace: "6:09/km", elevation: 28 },
+    { km: 6, pace: "4:47/km", elevation: -14 },
+  ];
+
+  it("encontra o quilómetro que leva a rampa", async () => {
+    const { steepestKm } = await import("@/lib/terrain");
+    expect(steepestKm(prova)).toEqual({ km: 4, gain: 62 });
+  });
+
+  it("vê a rampa que a média esconde", async () => {
+    const { hasConcentratedClimb, climbPerKm } = await import("@/lib/terrain");
+    // A média diz "plano"...
+    expect(climbPerKm({ distance: 9910, elevationGain: 128 })!).toBeLessThan(25);
+    // ...e o quilómetro diz o contrário.
+    expect(hasConcentratedClimb(prova)).toBe(true);
+  });
+
+  it("não chama rampa a uma estrada ondulada", async () => {
+    const { hasConcentratedClimb } = await import("@/lib/terrain");
+    const ondulada = [
+      { km: 1, elevation: 18 }, { km: 2, elevation: 22 },
+      { km: 3, elevation: -15 }, { km: 4, elevation: 20 },
+    ];
+    expect(hasConcentratedClimb(ondulada)).toBe(false);
+  });
+
+  it("ignora descidas, que não são rampas a subir", async () => {
+    const { steepestKm } = await import("@/lib/terrain");
+    expect(steepestKm([{ km: 1, elevation: -80 }, { km: 2, elevation: -60 }])).toBeNull();
+  });
+
+  it("cala-se quando não há desnível guardado", async () => {
+    const { steepestKm, hasConcentratedClimb, describeSteepestKm } = await import("@/lib/terrain");
+    const semDados = [{ km: 1, pace: "5:00/km" }, { km: 2, pace: "5:00/km", elevation: null }];
+    expect(steepestKm(semDados)).toBeNull();
+    expect(hasConcentratedClimb(semDados)).toBe(false);
+    expect(describeSteepestKm(semDados)).toBeNull();
+    expect(steepestKm(null)).toBeNull();
+    expect(steepestKm(undefined)).toBeNull();
+  });
+
+  it("escreve a rampa como se lê", async () => {
+    const { describeSteepestKm } = await import("@/lib/terrain");
+    expect(describeSteepestKm(prova)).toBe("o km 4 subiu 62 m");
+  });
+});

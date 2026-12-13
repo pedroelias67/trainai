@@ -16,7 +16,7 @@
 // thing: each session with its day, what was asked, and what was actually run
 // in its place.
 
-import { describeClimb, paceIsMeaningful } from "./terrain";
+import { describeClimb, describeSteepestKm, hasConcentratedClimb, paceIsMeaningful } from "./terrain";
 
 const DIAS = [
   "domingo", "segunda-feira", "terça-feira", "quarta-feira",
@@ -59,7 +59,13 @@ export type PlannedRow = {
 };
 
 /** One kilometre of a run, as `sync-activity` stores it. */
-export type Split = { km: number; pace: string | null; hr: number | null };
+export type Split = {
+  km: number;
+  pace: string | null;
+  hr: number | null;
+  /** Metres gained in this kilometre; null when Strava sent nothing. */
+  elevation?: number | null;
+};
 
 export type ActivityRow = {
   id: string;
@@ -87,6 +93,8 @@ export type DoneWork = {
   trainingLoad?: number;
   /** "D+ 1240 m (41 m/km)", when there was any climbing worth the words. */
   climb?: string;
+  /** "o km 4 subiu 62 m", when one kilometre carries a climb an average hides. */
+  steepestKm?: string;
   /**
    * False when the ground makes the clock the wrong instrument. Absent when
    * there is no activity to judge — a session the athlete simply ticked off.
@@ -144,6 +152,10 @@ export const dayWithWeekday = (d: Date) => `${DIAS[d.getUTCDay()]}, ${d.toISOStr
 
 function trabalho(a: ActivityRow, plannedTerrain?: string | null): DoneWork {
   const subida = describeClimb(a);
+  const splits = lerSplits(a.splits);
+  // A climb inside one kilometre, which the average over the whole run cannot
+  // show. Only stated when it is steep enough to break the pace.
+  const rampa = hasConcentratedClimb(splits) ? describeSteepestKm(splits) : null;
   return {
     ...(a.distance != null ? { distanceKm: Math.round((a.distance / 1000) * 10) / 10 } : {}),
     ...(a.duration != null ? { durationMin: Math.round(a.duration / 60) } : {}),
@@ -151,6 +163,7 @@ function trabalho(a: ActivityRow, plannedTerrain?: string | null): DoneWork {
     ...(a.avgHR != null ? { avgHR: a.avgHR } : {}),
     ...(a.trainingLoad != null ? { trainingLoad: a.trainingLoad } : {}),
     ...(subida ? { climb: subida } : {}),
+    ...(rampa ? { steepestKm: rampa } : {}),
     // Read from the ground and from the plan, not from the label the watch
     // sent: an athlete on a trail plan who starts their usual road profile
     // would otherwise have a mountain judged against a target set on the flat.
@@ -246,6 +259,16 @@ export function formatWeekReview(review: WeekReview): string {
       );
     }
 
+    // Said next to the pace it explains. A race has no main block, so the rule
+    // about judging by the block does not reach it, and without this the only
+    // thing left to compare is an average against a flat target.
+    if (s.done.steepestKm) {
+      linhas.push(
+        `    SUBIDA CONCENTRADA: ${s.done.steepestKm}. O ritmo desse quilómetro e dos seguintes` +
+        " não se compara com o alvo nem com os restantes — a rampa explica-o."
+      );
+    }
+
     // Before the splits, because it explains them. A note is first-hand and
     // the numbers are not: a heavy stomach and a cautious start look identical
     // in a pace column, and only one of them is a training problem.
@@ -254,7 +277,8 @@ export function formatWeekReview(review: WeekReview): string {
     // And the splits are how the block can be found inside the average.
     if (s.done.splits) {
       const km = s.done.splits
-        .map(sp => `km${sp.km} ${sp.pace ?? "?"}${sp.hr != null ? ` FC${sp.hr}` : ""}`)
+        .map(sp => `km${sp.km} ${sp.pace ?? "?"}${sp.hr != null ? ` FC${sp.hr}` : ""}${
+          sp.elevation != null && sp.elevation !== 0 ? ` ${sp.elevation > 0 ? "+" : ""}${sp.elevation}m` : ""}`)
         .join(" · ");
       linhas.push(`    ritmo km a km: ${km}`);
     }

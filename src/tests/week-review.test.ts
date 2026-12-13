@@ -325,3 +325,45 @@ describe("a nota do atleta", () => {
     expect(t.indexOf("O ATLETA ESCREVEU")).toBeLessThan(t.indexOf("ritmo km a km") === -1 ? Infinity : t.indexOf("ritmo km a km"));
   });
 });
+
+describe("a rampa na análise", () => {
+  const comSplits = (splits: unknown) =>
+    formatWeekReview(reviewWeek(
+      [sessao({ id: "prova", sessionType: "RACE", name: "PROVA", plannedDistance: 10,
+                plannedPace: "4:48/km", completed: true, activityId: "a1" })],
+      [atividade({ id: "a1", distance: 9910, duration: 3245, avgPace: "5:27/km",
+                   avgHR: 154, elevationGain: 128, splits })]
+    ));
+
+  const prova = [
+    { km: 3, pace: "5:46/km", hr: 146, elevation: 21 },
+    { km: 4, pace: "6:19/km", hr: 156, elevation: 62 },
+    { km: 6, pace: "4:47/km", hr: 151, elevation: -14 },
+  ];
+
+  it("avisa que a rampa explica aquele quilómetro", () => {
+    const t = comSplits(prova);
+    expect(t).toContain("SUBIDA CONCENTRADA: o km 4 subiu 62 m");
+    expect(t).toContain("não se compara com o alvo");
+  });
+
+  it("leva o desnível de cada quilómetro, com sinal", () => {
+    const t = comSplits(prova);
+    expect(t).toContain("km4 6:19/km FC156 +62m");
+    expect(t).toContain("km6 4:47/km FC151 -14m");
+  });
+
+  it("não inventa uma rampa numa prova plana", () => {
+    const t = comSplits([
+      { km: 1, pace: "4:50/km", hr: 160, elevation: 3 },
+      { km: 2, pace: "4:48/km", hr: 162, elevation: -2 },
+    ]);
+    expect(t).not.toContain("SUBIDA CONCENTRADA");
+  });
+
+  it("continua a funcionar com splits antigos, sem desnível guardado", () => {
+    const t = comSplits([{ km: 1, pace: "4:50/km", hr: 160 }]);
+    expect(t).toContain("km1 4:50/km FC160");
+    expect(t).not.toContain("SUBIDA CONCENTRADA");
+  });
+});

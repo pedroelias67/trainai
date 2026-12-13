@@ -85,3 +85,46 @@ export function describeClimb(a: ActivityShape): string | null {
     ? `D+ ${Math.round(a.elevationGain)} m`
     : `D+ ${Math.round(a.elevationGain)} m (${Math.round(porKm)} m/km)`;
 }
+
+/** A kilometre as the splits store it. */
+export type ClimbSplit = { km: number; pace?: string | null; elevation?: number | null };
+
+/**
+ * The steepest kilometre of a run, in metres gained.
+ *
+ * The average gradient is the wrong instrument for a course with one climb in
+ * it: 128 m spread over ten kilometres is a gentle undulation, and the same
+ * 128 m inside a single kilometre is a wall. Both read as 13 m/km. This looks
+ * for the wall.
+ */
+export function steepestKm(splits: ClimbSplit[] | null | undefined): { km: number; gain: number } | null {
+  if (!Array.isArray(splits)) return null;
+  let melhor: { km: number; gain: number } | null = null;
+  for (const s of splits) {
+    if (typeof s?.elevation !== "number" || s.elevation <= 0) continue;
+    if (!melhor || s.elevation > melhor.gain) melhor = { km: s.km, gain: Math.round(s.elevation) };
+  }
+  return melhor;
+}
+
+/**
+ * Metres in one kilometre past which pace stops reporting effort.
+ *
+ * Forty is a climb of about four per cent held for a kilometre — enough to cost
+ * a minute at a tempo pace, which is the point at which comparing to a flat
+ * target stops being informative. Lower would start catching ordinary rolling
+ * roads, which would be the opposite mistake.
+ */
+export const STEEP_KM_METRES = 40;
+
+/** Whether a run contains a climb that a pace column cannot account for. */
+export function hasConcentratedClimb(splits: ClimbSplit[] | null | undefined): boolean {
+  const pico = steepestKm(splits);
+  return pico != null && pico.gain >= STEEP_KM_METRES;
+}
+
+/** "o km 4 subiu 62 m" — the sentence an analysis needs. */
+export function describeSteepestKm(splits: ClimbSplit[] | null | undefined): string | null {
+  const pico = steepestKm(splits);
+  return pico ? `o km ${pico.km} subiu ${pico.gain} m` : null;
+}

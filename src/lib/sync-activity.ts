@@ -37,6 +37,9 @@ export async function syncStravaActivity(
         km: s.split,
         pace: formatPaceFromSpeed(s.average_speed),
         hr: s.average_heartrate ? Math.round(s.average_heartrate) : null,
+        // Null, not absent, when Strava sends nothing: a reader can then tell
+        // "flat" from "we never knew".
+        elevation: s.elevation_difference != null ? Math.round(s.elevation_difference) : null,
       })) as unknown as Prisma.InputJsonValue)
     : Prisma.JsonNull;
 
