@@ -32,6 +32,7 @@ const week = (over: Record<string, unknown> = {}) => ({
   startDate: new Date(Date.now() - 3 * 864e5),
   endDate: new Date(Date.now() + 3 * 864e5),
   planId: "p1",
+  plan: { status: "ACTIVE" },
   sessions: [{
     id: "s1", name: "Intervalos", sport: "RUNNING", sessionType: "INTERVALS",
     date: new Date(), plannedDuration: 50, plannedPace: "5:00/km",
@@ -59,6 +60,17 @@ describe("sendWeekToWatch", () => {
   it("does nothing for an athlete who never connected a watch", async () => {
     db.athlete.findUnique.mockResolvedValue({ ...connected, intervalsIcuApiKey: null });
     expect(await sendWeekToWatch("a1", "w1")).toEqual({ status: "skipped", reason: "not-connected" });
+    expect(icu.replaceEvents).not.toHaveBeenCalled();
+  });
+
+  it("puts nothing on the calendar while the plan is suspended", async () => {
+    // Um atleta lesionado que abre o relógio e encontra a semana toda lá não
+    // foi poupado de nada.
+    db.trainingWeek.findFirst.mockResolvedValue(week({ plan: { status: "PAUSED" } }));
+    icu.replaceEvents.mockClear();  // chamadas dos testes acima, que este ficheiro não limpa
+    const r = await sendWeekToWatch("a1", "w1");
+    expect(r).toEqual({ status: "skipped", reason: "plan-paused" });
+    // O que importa não é só a resposta: nada pode ter ido parar ao calendário.
     expect(icu.replaceEvents).not.toHaveBeenCalled();
   });
 

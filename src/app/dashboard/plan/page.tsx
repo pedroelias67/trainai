@@ -9,6 +9,7 @@ import { PlanWeekGrid } from "@/components/dashboard/PlanWeekGrid";
 import { PlanWeekCollapsible } from "@/components/dashboard/PlanWeekCollapsible";
 import { ArchivePlan } from "@/components/dashboard/ArchivePlan";
 import { GeneratePlanForEvent } from "@/components/dashboard/GeneratePlanForEvent";
+import { PausePlanCard } from "@/components/dashboard/PausePlanCard";
 import { getSessionUserId } from "@/lib/session";
 import { parseWeekAnalysis } from "@/lib/week-analysis";
 import { WatchNoticeBanner } from "@/components/dashboard/WatchNoticeBanner";
@@ -23,7 +24,10 @@ export default async function PlanPage() {
     where: { userId },
     include: {
       trainingPlans: {
-        where: { status: "ACTIVE" },
+        // PAUSED as well as ACTIVE: a suspended plan still has to be visible,
+        // or the athlete who paused it has no way back to it.
+        where: { status: { in: ["ACTIVE", "PAUSED"] } },
+        orderBy: { createdAt: "desc" },
         include: {
           event: true,
           weeks: {
@@ -80,7 +84,8 @@ export default async function PlanPage() {
   // The plan is over: its race has been run and its last week has passed.
   // Until the cron completes it, the plan is still the active one — true, and
   // no reason to hide the door to the next block.
-  const planoTerminado = !!plan && new Date(plan.endDate) < startOfToday;
+  const planoTerminado = !!plan && plan.status === "ACTIVE" && new Date(plan.endDate) < startOfToday;
+  const suspenso = plan?.status === "PAUSED";
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
@@ -141,6 +146,12 @@ export default async function PlanPage() {
                 line. Below sm they stack, and the actions sit in a row of their
                 own. The coach's notes are no longer inside the title column —
                 full width, they read as a paragraph instead of a ribbon. */}
+            <PausePlanCard
+              planId={plan.id}
+              paused={suspenso}
+              pausedReason={plan.pausedReason ?? null}
+            />
+
             {planoTerminado && (
               <div className="card mb-6 border-blue-500/30">
                 <h2 className="font-semibold text-[var(--text-primary)] text-sm">
@@ -165,8 +176,8 @@ export default async function PlanPage() {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className={`text-xs font-medium uppercase tracking-widest mb-1 ${
-                    planoTerminado ? "text-blue-400" : "text-green-400"}`}>
-                    {planoTerminado ? "Plano terminado" : "Plano ativo"}
+                    suspenso ? "text-amber-400" : planoTerminado ? "text-blue-400" : "text-green-400"}`}>
+                    {suspenso ? "Plano suspenso" : planoTerminado ? "Plano terminado" : "Plano ativo"}
                   </p>
                   <h1 className="text-2xl font-bold text-[var(--text-primary)]">{plan.event.name}</h1>
                   <p className="text-[var(--text-muted)] text-sm mt-1 first-letter:uppercase">

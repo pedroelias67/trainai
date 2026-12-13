@@ -215,6 +215,10 @@ model TrainingPlan {
   totalWeeks      Int
   currentWeek     Int        @default(1)
   status          PlanStatus @default(ACTIVE)
+  /// Quando o plano foi suspenso. Lido para saber quantos dias de paragem houve.
+  pausedAt        DateTime?
+  /// O que o atleta escreveu ao suspender — "rotura no gémeo", "viagem".
+  pausedReason    String?
   aiPromptContext String?
   periodization   String?
   coachNotes      String?

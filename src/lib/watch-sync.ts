@@ -23,7 +23,7 @@ export type WatchSendResult =
       thresholdSecPerKm: number | null;
       hasRunning: boolean;
     }
-  | { status: "skipped"; reason: "not-connected" | "no-sessions" | "past-week" }
+  | { status: "skipped"; reason: "not-connected" | "no-sessions" | "past-week" | "plan-paused" }
   | { status: "failed"; error: string };
 
 /**
@@ -49,6 +49,7 @@ export async function sendWeekToWatch(athleteId: string, weekId: string): Promis
         startDate: true,
         endDate: true,
         planId: true,
+        plan: { select: { status: true } },
         sessions: {
           where: { cancelled: false },
           orderBy: { date: "asc" },
@@ -61,6 +62,13 @@ export async function sendWeekToWatch(athleteId: string, weekId: string): Promis
       },
     });
     if (!week) return { status: "skipped", reason: "no-sessions" };
+
+    // A suspended plan puts nothing on the calendar. The crons already filter
+    // on ACTIVE, but the guard belongs here too: a pause that depends on every
+    // caller remembering is a pause the athlete cannot rely on, and the cost of
+    // forgetting is a recovering athlete opening their watch to a week of
+    // sessions they were told they did not have to do.
+    if (week.plan.status === "PAUSED") return { status: "skipped", reason: "plan-paused" };
 
     // A week that is over has already been trained; rewriting it on the calendar
     // would only disturb what the athlete has done.
