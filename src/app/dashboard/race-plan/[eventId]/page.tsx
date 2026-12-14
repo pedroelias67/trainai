@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 export default function RacePlanPage() {
   const { eventId } = useParams<{ eventId: string }>();
@@ -37,12 +37,9 @@ export default function RacePlanPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3 print:hidden">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <span className="text-[var(--text-primary)] font-bold text-lg">TrainAI</span>
-          <Link href="/dashboard" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Dashboard</Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/plan", label: "Plano" }}
+      />
 
       <main className="max-w-3xl mx-auto px-6 py-8">
         <div className="mb-6 flex items-center justify-between">

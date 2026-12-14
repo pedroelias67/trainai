@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { LogoFull } from "@/components/ui/Logo";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 type Message = {
   role: "user" | "assistant";
@@ -16,15 +15,6 @@ const SUGGESTED_QUESTIONS = [
   "Estou com dores nas pernas, o que faço?",
 ];
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/dashboard/plan", label: "Plano" },
-  { href: "/dashboard/calendar", label: "Calendário" },
-  { href: "/dashboard/fitness", label: "Fitness" },
-  { href: "/dashboard/activities", label: "Atividades" },
-  { href: "/dashboard/chat", label: "Chat IA" },
-  { href: "/dashboard/profile", label: "Perfil" },
-];
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -78,24 +68,7 @@ export default function ChatPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)] flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <nav className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
-              <Link key={item.href} href={item.href}
-                className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                  item.href === "/dashboard/chat"
-                    ? "text-[var(--text-primary)] bg-[var(--border-hover)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                }`}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link href="/dashboard" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Dashboard</Link>
-        </div>
-      </header>
+      <DashboardHeader />
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-6 flex flex-col">
         <div className="mb-4">

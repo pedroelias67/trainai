@@ -3,13 +3,13 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
-import { LogoFull } from "@/components/ui/Logo";
 import { WorkoutExportButton } from "@/components/dashboard/WorkoutExportModal";
 import { SessionJournal } from "@/components/dashboard/SessionJournal";
 import NutritionPlan from "@/components/dashboard/NutritionPlan";
 import { SessionDetailLoader } from "@/components/dashboard/SessionDetailLoader";
 import { sessionTypeLabel, sessionTypeDescription } from "@/lib/session-types";
 import { getSessionUserId } from "@/lib/session";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 const sessionTypeColors: Record<string, string> = {
   EASY: "bg-green-500/10 text-green-400 border-green-500/20",
@@ -140,12 +140,9 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Dashboard</Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/plan", label: "Plano" }}
+      />
 
       <main className="max-w-3xl mx-auto px-6 py-8 space-y-5">
         {/* Session header */}

@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { LogoFull } from "@/components/ui/Logo";
-import Link from "next/link";
 import { EditProfileForm } from "@/components/dashboard/EditProfileForm";
 import { getSessionUserId } from "@/lib/session";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 export default async function EditProfilePage() {
   const userId = await getSessionUserId();
@@ -17,12 +16,9 @@ export default async function EditProfilePage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard/profile" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Perfil</Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/profile", label: "Perfil" }}
+      />
 
       <main className="max-w-2xl mx-auto px-6 py-8">
         <div className="mb-8">

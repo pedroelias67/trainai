@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { LogoFull } from "@/components/ui/Logo";
-import Link from "next/link";
 import { EditPlanForm } from "@/components/dashboard/EditPlanForm";
 import { getSessionUserId } from "@/lib/session";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 export default async function EditPlanPage() {
   const userId = await getSessionUserId();
@@ -26,12 +25,9 @@ export default async function EditPlanPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard/plan" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Plano</Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/plan", label: "Plano" }}
+      />
 
       <main className="max-w-3xl mx-auto px-6 py-8">
         <div className="mb-8">

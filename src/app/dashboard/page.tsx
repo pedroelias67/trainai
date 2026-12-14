@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { format, isToday, isTomorrow, subDays } from "date-fns";
 import { pt } from "date-fns/locale";
-import { LogoFull } from "@/components/ui/Logo";
 import { RacePrediction } from "@/components/dashboard/RacePrediction";
 import { WellnessCheckin } from "@/components/dashboard/WellnessCheckin";
 import RecentActivitiesFeed from "@/components/dashboard/RecentActivitiesFeed";
@@ -13,6 +12,7 @@ import { WeeklyLoadChart, PaceEvolutionChart } from "@/components/dashboard/Trai
 import { sessionTypeLabel, sessionTypeDescription } from "@/lib/session-types";
 import { getSessionUserId } from "@/lib/session";
 import { loadWatchNotice } from "@/lib/athlete-watch";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 async function getDashboardData(userId: string) {
   return prisma.athlete.findUnique({
@@ -160,41 +160,14 @@ export default async function DashboardPage() {
     sport: a.sport,
   }));
 
+  const ehAdmin = athlete.user.email === (process.env.ADMIN_EMAIL ?? "pedroelias67@gmail.com");
+
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <nav className="hidden md:flex items-center gap-1">
-            {[
-              { href: "/dashboard", label: "Dashboard" },
-              { href: "/dashboard/plan", label: "Plano" },
-              { href: "/dashboard/nutrition", label: "Nutrição" },
-              { href: "/dashboard/calendar", label: "Calendário" },
-              { href: "/dashboard/fitness", label: "Fitness" },
-              { href: "/dashboard/activities", label: "Atividades" },
-              { href: "/dashboard/shoes", label: "Sapatilhas" },
-              { href: "/dashboard/zones", label: "Zonas" },
-              { href: "/dashboard/chat", label: "Chat IA" },
-              { href: "/dashboard/profile", label: "Perfil" },
-            ].map((item) => (
-              <Link key={item.href} href={item.href}
-                className="px-4 py-2 rounded-lg text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all">
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-4 text-sm text-[var(--text-muted)]">
-            {athlete.user.email === (process.env.ADMIN_EMAIL ?? "pedroelias67@gmail.com") && (
-              <Link href="/admin/users" className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] border border-[var(--border-hover)] px-2.5 py-1 rounded-lg transition-all">
-                Admin
-              </Link>
-            )}
-            Olá, <span className="text-[var(--text-primary)] font-medium">{athlete.user.name?.split(" ")[0]}</span>
-          </div>
-        </div>
-      </header>
+      <DashboardHeader
+        admin={ehAdmin}
+        firstName={athlete.user.name?.split(" ")[0]}
+      />
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         {/* Strava banner */}

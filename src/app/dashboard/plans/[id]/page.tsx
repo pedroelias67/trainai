@@ -1,11 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { LogoFull } from "@/components/ui/Logo";
 import { getSessionUserId } from "@/lib/session";
 import { parseWeekAnalysis } from "@/lib/week-analysis";
 import { formatClock } from "@/lib/format";
 import { SESSION_TYPES } from "@/lib/session-types";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 /** A plan as it was trained: what was planned, what was done, what the coach said. */
 export default async function PlanHistoryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -47,14 +47,9 @@ export default async function PlanHistoryPage({ params }: { params: Promise<{ id
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard/plans" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">
-            ← Histórico
-          </Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/plans", label: "Histórico" }}
+      />
 
       <main className="max-w-4xl mx-auto px-6 py-8">
         <div className="flex items-center gap-2 flex-wrap mb-1">

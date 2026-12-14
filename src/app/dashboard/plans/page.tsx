@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { LogoFull } from "@/components/ui/Logo";
 import { getSessionUserId } from "@/lib/session";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 /**
  * Every plan the athlete has trained to, not just the one in force.
@@ -33,14 +33,9 @@ export default async function PlansHistoryPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard/plan" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">
-            ← Plano
-          </Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/plan", label: "Plano" }}
+      />
 
       <main className="max-w-3xl mx-auto px-6 py-8">
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">Histórico de planos</h1>

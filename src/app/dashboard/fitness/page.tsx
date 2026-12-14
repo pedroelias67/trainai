@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
-import { LogoFull } from "@/components/ui/Logo";
 import { format, subDays, isSameDay, startOfWeek, startOfMonth, subMonths } from "date-fns";
 import { monthlyStats } from "@/lib/monthly-stats";
 import { MonthlySummary } from "@/components/dashboard/MonthlySummary";
@@ -13,16 +11,8 @@ import { PersonalRecords } from "@/components/dashboard/PersonalRecords";
 import { ProgressionChart } from "@/components/dashboard/ProgressionChart";
 import { MonthlyVolumeChart } from "@/components/dashboard/MonthlyVolumeChart";
 import { getSessionUserId } from "@/lib/session";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/dashboard/plan", label: "Plano" },
-  { href: "/dashboard/calendar", label: "Calendário" },
-  { href: "/dashboard/fitness", label: "Fitness" },
-  { href: "/dashboard/activities", label: "Atividades" },
-  { href: "/dashboard/chat", label: "Chat IA" },
-  { href: "/dashboard/profile", label: "Perfil" },
-];
 
 // Estimate TSS from activity (simplified pace-based)
 function estimateTSS(duration: number | null, avgHR: number | null): number {
@@ -173,24 +163,7 @@ export default async function FitnessPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <nav className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
-              <Link key={item.href} href={item.href}
-                className={`px-4 py-2 rounded-lg text-sm transition-all ${
-                  item.href === "/dashboard/fitness"
-                    ? "text-[var(--text-primary)] bg-[var(--border-hover)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                }`}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link href="/dashboard" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Dashboard</Link>
-        </div>
-      </header>
+      <DashboardHeader />
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         <div className="mb-6">

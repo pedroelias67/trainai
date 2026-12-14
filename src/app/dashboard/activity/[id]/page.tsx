@@ -1,15 +1,14 @@
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 import EnrichedMap from "@/components/dashboard/EnrichedMap";
 import ActivityShareCard from "@/components/dashboard/ActivityShareCard";
-import { LogoFull } from "@/components/ui/Logo";
 import { ShoeSelector } from "@/components/dashboard/ShoeSelector";
 import { getSessionUserId } from "@/lib/session";
 import { trimTrackEnds } from "@/lib/share-privacy";
 import { formatClock } from "@/lib/format";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 const sportLabels: Record<string, string> = {
   RUNNING: "Corrida", CYCLING: "Ciclismo", SWIMMING: "Natação",
@@ -66,12 +65,9 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <Link href="/dashboard/activities" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Atividades</Link>
-        </div>
-      </header>
+      <DashboardHeader
+        back={{ href: "/dashboard/activities", label: "Atividades" }}
+      />
 
       <main className="max-w-4xl mx-auto px-6 py-8 space-y-5">
         {/* Header */}

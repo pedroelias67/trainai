@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
-import { LogoFull } from "@/components/ui/Logo";
 import { WeeklyAnalysis } from "@/components/dashboard/WeeklyAnalysis";
 import { PlanWeekGrid } from "@/components/dashboard/PlanWeekGrid";
 import { PlanWeekCollapsible } from "@/components/dashboard/PlanWeekCollapsible";
@@ -14,6 +13,7 @@ import { getSessionUserId } from "@/lib/session";
 import { parseWeekAnalysis } from "@/lib/week-analysis";
 import { WatchNoticeBanner } from "@/components/dashboard/WatchNoticeBanner";
 import { loadWatchNotice } from "@/lib/athlete-watch";
+import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 
 
 export default async function PlanPage() {
@@ -89,29 +89,7 @@ export default async function PlanPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] backdrop-blur-xl bg-[var(--bg-base)]/80 px-6 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <LogoFull size={30} href="/dashboard" />
-          <nav className="hidden md:flex items-center gap-1">
-            {[
-              { href: "/dashboard", label: "Dashboard" },
-              { href: "/dashboard/plan", label: "Plano" },
-              { href: "/dashboard/nutrition", label: "Nutrição" },
-              { href: "/dashboard/calendar", label: "Calendário" },
-              { href: "/dashboard/fitness", label: "Fitness" },
-              { href: "/dashboard/activities", label: "Atividades" },
-              { href: "/dashboard/chat", label: "Chat IA" },
-              { href: "/dashboard/profile", label: "Perfil" },
-            ].map((item) => (
-              <Link key={item.href} href={item.href}
-                className="px-4 py-2 rounded-lg text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all">
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link href="/dashboard" className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] text-sm transition-colors">← Dashboard</Link>
-        </div>
-      </header>
+      <DashboardHeader />
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         {avisoRelogio && (
