@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  placeRaces, secondaryRaceGuidance,
+  placeRaces, secondaryRaceGuidance, upcomingRaceGuidance,
   type SecondaryRace, type SkeletonSession, type SkeletonWeek,
 } from "@/lib/secondary-races";
 
@@ -273,5 +273,43 @@ describe("placeRaces — correr duas vezes não duplica nada", () => {
     const estavel = placeRaces(weeks, [prova("2026-10-04", "C")], PLAN_START).weeks;
     expect(estavel).toEqual(weeks);
     expect(weeks.flatMap(w => w.sessions).filter(s => s.sessionType === "RACE")).toHaveLength(1);
+  });
+});
+
+describe("o dia da semana nas provas secundárias", () => {
+  const prova = (date: Date, over: Partial<SecondaryRace> = {}): SecondaryRace => ({
+    id: "e1", name: "Corrida das 4 Estações — 10K", date,
+    distance: "TEN_K", priority: "B", goalType: "TIME", goalTime: "49:00", ...over,
+  });
+
+  it("escreve o dia da semana, para o modelo não o adivinhar", () => {
+    // 31 de janeiro de 2027 é domingo. Sem isto escrito, o modelo chamou-lhe
+    // sábado e pôs o alívio no dia errado.
+    const texto = secondaryRaceGuidance([prova(new Date(2027, 0, 31))]);
+    expect(texto).toContain("domingo, 2027-01-31");
+    expect(texto).not.toContain("sábado");
+  });
+
+  it("acerta nos sete dias da semana", () => {
+    const esperado = [
+      "domingo", "segunda-feira", "terça-feira", "quarta-feira",
+      "quinta-feira", "sexta-feira", "sábado",
+    ];
+    // 2027-02-07 é domingo; sete dias seguidos a partir daí.
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(2027, 1, 7 + i);
+      expect(secondaryRaceGuidance([prova(d)]), `dia ${7 + i}`).toContain(`${esperado[i]}, `);
+    }
+  });
+
+  it("dá o mesmo dia à prova da semana corrente", () => {
+    const texto = upcomingRaceGuidance([prova(new Date(2027, 0, 31))]);
+    expect(texto).toContain("domingo, 2027-01-31");
+  });
+
+  it("não troca o dia por causa do fuso", () => {
+    // Meia-noite e um minuto, e um minuto antes da meia-noite: mesmo dia civil.
+    expect(secondaryRaceGuidance([prova(new Date(2027, 0, 31, 0, 1))])).toContain("domingo, 2027-01-31");
+    expect(secondaryRaceGuidance([prova(new Date(2027, 0, 31, 23, 59))])).toContain("domingo, 2027-01-31");
   });
 });

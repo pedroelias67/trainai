@@ -109,6 +109,25 @@ const meiaNoite = (d: Date) => {
 const diaCivil = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+const DIAS = [
+  "domingo", "segunda-feira", "terça-feira", "quarta-feira",
+  "quinta-feira", "sexta-feira", "sábado",
+];
+
+/**
+ * The race day as the model has to read it: "domingo, 2027-01-31".
+ *
+ * Handed the bare date, the model worked out the weekday itself and got it
+ * wrong — it wrote "a prova de 10K é sábado dia 31" into the coach's note for
+ * a race the plan had correctly placed on the Sunday, two lines above on the
+ * same screen. The weekday is what the taper hangs on ("véspera de descanso"),
+ * so a wrong guess does not stay a cosmetic slip: it moves the rest day.
+ *
+ * Same fix as dayWithWeekday in week-review.ts, which the main event already
+ * uses. Local parts rather than UTC, for the reason diaCivil gives above.
+ */
+const diaCivilComSemana = (d: Date) => `${DIAS[d.getDay()]}, ${diaCivil(d)}`;
+
 /** Where a race ended up, and what it moved. For telling the athlete. */
 export type RacePlacement = {
   race: SecondaryRace;
@@ -368,7 +387,7 @@ export function upcomingRaceGuidance(races: SecondaryRace[]): string {
   if (races.length === 0) return "";
   return [
     "PROVAS MARCADAS NESTA SEMANA:",
-    ...races.map(r => `- ${diaCivil(r.date)} — ${r.name}, prioridade ${r.priority}`),
+    ...races.map(r => `- ${diaCivilComSemana(r.date)} — ${r.name}, prioridade ${r.priority}`),
     'Uma sessão do tipo RACE é a própria prova: devolve sempre "keep" para ela — não se encurta,',
     "não se converte e não se adia.",
     "Os dias antes de uma prova B estão de propósito aliviados. Não lhes aumentes volume nem",
@@ -390,7 +409,7 @@ export function secondaryRaceGuidance(races: SecondaryRace[]): string {
         : r.goalType === "FINISH"
           ? ", sem tempo alvo"
           : "";
-    return `- ${diaCivil(r.date)} — ${r.name} (${r.distance}${km ? `, ${km} km` : ""}), prioridade ${r.priority}${objetivo}`;
+    return `- ${diaCivilComSemana(r.date)} — ${r.name} (${r.distance}${km ? `, ${km} km` : ""}), prioridade ${r.priority}${objetivo}`;
   });
 
   return [
@@ -406,6 +425,9 @@ export function secondaryRaceGuidance(races: SecondaryRace[]): string {
     "  progressão para o objetivo principal não é interrompida por ela.",
     "- Quando a prova tem tempo alvo, é esse o ritmo da sessão RACE e é a ele que os estímulos da",
     "  semana anterior devem saber. Não inventes um ritmo de prova diferente do que o atleta pediu.",
+    "- O dia da semana de cada prova está escrito acima. Usa-o tal e qual quando falares dela na",
+    "  nota ao atleta; não o deduzas da data, porque já erraste isso e a nota contradisse o",
+    "  calendário que o atleta tinha à frente.",
   ].join("\n");
 }
 
