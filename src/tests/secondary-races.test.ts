@@ -278,7 +278,7 @@ describe("placeRaces — correr duas vezes não duplica nada", () => {
 
 describe("o dia da semana nas provas secundárias", () => {
   const prova = (date: Date, over: Partial<SecondaryRace> = {}): SecondaryRace => ({
-    id: "e1", name: "Corrida das 4 Estações — 10K", date,
+    name: "Corrida das 4 Estações — 10K", date, sport: "RUNNING",
     distance: "TEN_K", priority: "B", goalType: "TIME", goalTime: "49:00", ...over,
   });
 
