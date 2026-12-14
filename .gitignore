@@ -31,3 +31,9 @@ prisma/migrations/
 # OS
 .DS_Store
 .env*
+
+# O PDF e o HTML do manual são gerados: npx tsx@4 scripts/gerar-pdf.ts
+# A fonte (markdown + imagens) é que é versionada; o binário mudaria por
+# inteiro a cada geração e ficaria para sempre no histórico.
+Documentos/trainai-guia-e-manual.pdf
+Documentos/trainai-guia-e-manual.html
