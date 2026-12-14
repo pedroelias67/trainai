@@ -7,7 +7,6 @@ import { DeleteAccount } from "@/components/dashboard/DeleteAccount";
 import { WatchCompatibility } from "@/components/dashboard/WatchCompatibility";
 import { IntervalsConnect } from "@/components/dashboard/IntervalsConnect";
 import { GarminConnect } from "@/components/dashboard/GarminConnect";
-import { RacesCard } from "@/components/dashboard/RacesCard";
 import { StravaConnection } from "@/components/dashboard/StravaConnection";
 import { getSessionUserId } from "@/lib/session";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
@@ -27,9 +26,6 @@ export default async function ProfilePage() {
     where: { userId },
     include: {
       user: true,
-      // The plan count decides whether a race can be removed at all: a plan
-      // points at its event, so an event with one cannot be deleted.
-      events: { orderBy: { date: "asc" }, include: { _count: { select: { trainingPlans: true } } } },
       trainingPlans: {
         where: { status: "ACTIVE" },
         include: { event: true },
@@ -111,44 +107,37 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        {/* Strava */}
-        <div className="card">
-          <h2 className="font-semibold text-[var(--text-primary)] mb-4">Integrações</h2>
-          <StravaConnection
-            connected={athlete.stravaConnected}
-            athleteName={athlete.stravaAthleteName}
-            athleteId={athlete.stravaAthleteId}
-          />
-          <IntervalsConnect connected={!!athlete.intervalsIcuApiKey} />
-          <GarminConnect
-            connected={!!athlete.garminApiKey}
-            lastSyncAt={athlete.garminLastSyncAt?.toISOString() ?? null}
-            syncError={athlete.garminSyncError}
-          />
-
-          <div className="mt-4">
-            <WatchCompatibility />
+        {/* The three services, with their state, one tap away. They used to sit
+            open here, four cards deep, between the athlete's data and the
+            button that deletes their account. */}
+        <Link href="/dashboard/profile/ligacoes" className="card block hover:border-[var(--border-strong)] transition-colors">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="font-semibold text-[var(--text-primary)]">Ligações</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-1">
+                Strava, Intervals.icu e Garmin — de onde vêm os treinos e para onde vai o plano.
+              </p>
+            </div>
+            <span className="text-[var(--text-muted)] shrink-0">›</span>
           </div>
-        </div>
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            {[
+              { nome: "Strava", ligado: athlete.stravaConnected },
+              { nome: "Intervals.icu", ligado: !!athlete.intervalsIcuApiKey },
+              { nome: "Garmin", ligado: !!athlete.garminApiKey },
+            ].map(s => (
+              <span key={s.nome}
+                className={`text-[11px] px-2 py-1 rounded-full border ${
+                  s.ligado
+                    ? "text-green-400 bg-green-500/10 border-green-500/20"
+                    : "text-[var(--text-muted)] bg-[var(--surface-2)] border-[var(--border)]"
+                }`}>
+                {s.nome} {s.ligado ? "ligado" : "por ligar"}
+              </span>
+            ))}
+          </div>
+        </Link>
 
-        {/* Races: the goal, and the ones on the way to it */}
-        <RacesCard
-          races={athlete.events.map(event => ({
-            id: event.id,
-            name: event.name,
-            date: event.date.toISOString(),
-            sport: event.sport,
-            distance: event.distance,
-            terrain: event.terrain,
-            distanceKm: event.distanceKm,
-            elevationGainM: event.elevationGainM,
-            priority: event.priority,
-            goalType: event.goalType,
-            goalTime: event.goalTime,
-            hasPlans: event._count.trainingPlans > 0,
-          }))}
-          targetEventId={athlete.trainingPlans[0]?.eventId ?? null}
-        />
 
         {/* Logout */}
         <div className="pt-2">

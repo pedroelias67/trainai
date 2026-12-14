@@ -9,6 +9,7 @@ import { PlanWeekCollapsible } from "@/components/dashboard/PlanWeekCollapsible"
 import { ArchivePlan } from "@/components/dashboard/ArchivePlan";
 import { GeneratePlanForEvent } from "@/components/dashboard/GeneratePlanForEvent";
 import { PausePlanCard } from "@/components/dashboard/PausePlanCard";
+import { RacesCard } from "@/components/dashboard/RacesCard";
 import { getSessionUserId } from "@/lib/session";
 import { parseWeekAnalysis } from "@/lib/week-analysis";
 import { WatchNoticeBanner } from "@/components/dashboard/WatchNoticeBanner";
@@ -23,6 +24,10 @@ export default async function PlanPage() {
   const athlete = await prisma.athlete.findUnique({
     where: { userId },
     include: {
+      // Every race, for the card below. A race is not an account setting — it is
+      // the thing the whole plan is built around — and it used to live in the
+      // profile, between the Strava credentials and the delete-account button.
+      events: { orderBy: { date: "asc" }, include: { _count: { select: { trainingPlans: true } } } },
       trainingPlans: {
         // PAUSED as well as ACTIVE: a suspended plan still has to be visible,
         // or the athlete who paused it has no way back to it.
@@ -280,6 +285,28 @@ export default async function PlanPage() {
             </div>
           </div>
         )}
+
+        {/* The races, where an athlete thinks about them: next to the plan that
+            is built for them, not filed under account settings. */}
+        <div className="mt-8">
+          <RacesCard
+            races={athlete.events.map(event => ({
+              id: event.id,
+              name: event.name,
+              date: event.date.toISOString(),
+              sport: event.sport,
+              distance: event.distance,
+              terrain: event.terrain,
+              distanceKm: event.distanceKm,
+              elevationGainM: event.elevationGainM,
+              priority: event.priority,
+              goalType: event.goalType,
+              goalTime: event.goalTime,
+              hasPlans: event._count.trainingPlans > 0,
+            }))}
+            targetEventId={plan?.eventId ?? null}
+          />
+        </div>
       </main>
     </div>
   );

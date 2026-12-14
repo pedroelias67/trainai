@@ -27,6 +27,20 @@ export type Race = {
   hasPlans: boolean;
 };
 
+/**
+ * What a grade means, in the list rather than only in the form that sets it.
+ *
+ * A bare "B" is the coach's shorthand: it means the three days before come
+ * down and the day after is easy, and nothing on screen said so. The letter
+ * stays, because it is how these are spoken about, but it no longer travels
+ * alone.
+ */
+const PRIORITY_LABEL: Record<string, string> = {
+  A: "A · prova principal",
+  B: "B · importante",
+  C: "C · como treino",
+};
+
 const PRIORITY_STYLE: Record<string, string> = {
   A: "text-amber-400 bg-amber-500/10 border-amber-500/20",
   B: "text-sky-400 bg-sky-500/10 border-sky-500/20",
@@ -226,9 +240,7 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
               destaque ? "text-[15px] font-semibold" : "text-sm font-medium"
             }`}>{race.name}</p>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${PRIORITY_STYLE[race.priority] ?? PRIORITY_STYLE.C}`}>
-              {/* A bare "A" is the coach's shorthand, not the athlete's. On the
-                  race that matters most it is worth the four extra words. */}
-              {destaque ? "A · prova principal" : race.priority}
+              {PRIORITY_LABEL[race.priority] ?? race.priority}
             </span>
             {alvo && (
               <span className="text-green-400 text-[10px] bg-green-500/10 border border-green-500/20 px-1.5 py-0.5 rounded-full">
