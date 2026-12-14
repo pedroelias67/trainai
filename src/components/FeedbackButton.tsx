@@ -49,11 +49,14 @@ export function FeedbackButton() {
 
   return (
     <>
-      {/* Floating trigger */}
+      {/* Floating trigger.
+          On a phone it sits above the bottom bar instead of on top of it: at
+          bottom-6 it covered the bar's last item, which is now "Mais" — the
+          way into every page that does not fit in the bar. */}
       <button
         onClick={() => setOpen(true)}
         aria-label="Enviar feedback"
-        className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-[var(--accent)] text-black shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
+        className="fixed bottom-20 md:bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-[var(--accent)] text-black shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
         style={{ boxShadow: "0 4px 24px rgba(34,197,94,0.4)" }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

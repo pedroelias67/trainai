@@ -135,14 +135,27 @@ function ShoeModal({ shoe, onClose, onSave }: ModalProps) {
 export default function ShoesPage() {
   const [shoes, setShoes] = useState<Shoe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editShoe, setEditShoe] = useState<Shoe | null>(null);
 
   const fetchShoes = useCallback(async () => {
-    const res = await fetch("/api/shoes");
-    const data = await res.json();
-    setShoes(data);
-    setLoading(false);
+    // The answer was being handed straight to .map. When the session had
+    // expired the API replied {error}, .map was not a function, and the page
+    // went white with a stack trace — on the one page the athlete opens to
+    // check whether a pair is worn out.
+    try {
+      const res = await fetch("/api/shoes");
+      if (res.status === 401) { window.location.href = "/auth/login"; return; }
+      const data = res.ok ? await res.json() : null;
+      if (!Array.isArray(data)) throw new Error("resposta inesperada");
+      setShoes(data);
+      setErro(null);
+    } catch {
+      setErro("Não foi possível carregar as sapatilhas.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { fetchShoes(); }, [fetchShoes]);
@@ -182,6 +195,16 @@ export default function ShoesPage() {
 
         {loading ? (
           <div className="text-center py-16 text-[var(--text-muted)]">A carregar...</div>
+        ) : erro ? (
+          <div className="card text-center py-16">
+            <p className="text-[var(--text-secondary)] text-sm mb-4">{erro}</p>
+            <button
+              onClick={() => { setLoading(true); fetchShoes(); }}
+              className="btn-secondary text-sm py-2"
+            >
+              Tentar outra vez
+            </button>
+          </div>
         ) : shoes.length === 0 ? (
           <div className="card text-center py-16">
             <div className="text-4xl mb-4">👟</div>

@@ -20,7 +20,19 @@ const ICONES: Record<string, (active: boolean) => ReactElement> = {
   "/dashboard/activities": svg("M13 10V3L4 14h7v7l9-11h-7z"),
 };
 
-const MAIS = svg("M4 6h16M4 12h16M4 18h16");
+/**
+ * Three lines, always stroked.
+ *
+ * The shared helper fills the path and drops the stroke to zero when active,
+ * which suits the solid-bodied icons and erases this one completely: a path of
+ * three straight lines encloses no area to fill.
+ */
+const MAIS = (active: boolean) => (
+  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor"
+       strokeWidth={active ? 2.6 : 1.8}>
+    <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
 
 /**
  * The bar at the bottom of a phone.
@@ -53,7 +65,10 @@ export default function MobileBottomNav() {
   return (
     <>
       {aberto && (
-        <div className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setAberto(false)}>
+        // Above the bar itself and above the floating feedback button, both of
+        // which are z-50: an open sheet whose last item is hidden behind the bar
+        // is a sheet that loses Perfil. Tapping where the bar is closes it.
+        <div className="md:hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm" onClick={() => setAberto(false)}>
           <div
             className="absolute bottom-0 left-0 right-0 rounded-t-3xl border-t border-[var(--border)] bg-[var(--bg-card)] p-4 pb-8 animate-page-in"
             onClick={e => e.stopPropagation()}

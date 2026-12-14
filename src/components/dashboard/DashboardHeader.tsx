@@ -72,7 +72,7 @@ export function DashboardHeader({
           {back && (
             <Link
               href={back.href}
-              className="md:hidden text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] truncate"
+              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] truncate"
             >
               ← {back.label}
             </Link>
