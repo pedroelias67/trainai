@@ -2,7 +2,8 @@ import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
-import EnrichedMap from "@/components/dashboard/EnrichedMap";
+import { ActivityRoute } from "@/components/dashboard/ActivityRoute";
+import { ActivitySplits } from "@/components/dashboard/ActivitySplits";
 import ActivityShareCard from "@/components/dashboard/ActivityShareCard";
 import { ShoeSelector } from "@/components/dashboard/ShoeSelector";
 import { getSessionUserId } from "@/lib/session";
@@ -109,19 +110,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
           sport={activity.sport}
         />
 
-        {/* Map */}
-        {gpsTrack && gpsTrack.length > 0 ? (
-          <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
-            <div className="px-5 py-4 border-b border-[var(--border)] bg-[var(--bg-card)]">
-              <h2 className="font-semibold text-[var(--text-primary)] text-sm">Percurso</h2>
-            </div>
-            <EnrichedMap gpsTrack={gpsTrack} elevationGain={activity.elevationGain} />
-          </div>
-        ) : (
-          <div className="text-center py-10 rounded-2xl border border-dashed border-[var(--border-hover)]">
-            <p className="text-[var(--text-faint)] text-sm">Sem dados GPS para esta atividade</p>
-          </div>
-        )}
+        <ActivityRoute gpsTrack={gpsTrack} elevationGain={activity.elevationGain} avisaSemGps />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* HR zones */}
@@ -164,32 +153,7 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
           </div>
         </div>
 
-        {/* Splits */}
-        {splits && splits.length > 0 && (
-          <div className="card">
-            <h2 className="font-semibold text-[var(--text-primary)] mb-4">Splits por Km</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-[var(--text-faint)] uppercase tracking-wide border-b border-[var(--border)]">
-                    <th className="pb-3">Km</th>
-                    <th className="pb-3">Pace</th>
-                    <th className="pb-3">FC Média</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {splits.map((split) => (
-                    <tr key={split.km} className="border-b border-[var(--border)] hover:bg-[var(--bg-subtle)] transition-colors">
-                      <td className="py-2.5 font-medium text-[var(--text-primary)]">{split.km}</td>
-                      <td className="py-2.5 text-[var(--text-secondary)]">{split.pace}</td>
-                      <td className="py-2.5 text-[var(--text-secondary)]">{split.hr ? `${split.hr} bpm` : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        <ActivitySplits splits={splits} />
 
         {/* Planned vs actual */}
         {activity.sessions.length > 0 && (

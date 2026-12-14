@@ -26,7 +26,7 @@ Num computador, isso é um menu no topo. Num telemóvel, é a barra em baixo, e 
 
 | Num computador | Num telemóvel |
 |---|---|
-| ![O menu no topo, com o Mais aberto](imagens/15-ajuda.jpg) | ![A barra em baixo e a folha do Mais](imagens/13-telemovel-mais.jpg) |
+| ![O menu no topo, com o Mais aberto](imagens/15-ajuda.jpg) | ![A folha do Mais, que a barra abre](imagens/13-telemovel-mais.jpg) |
 
 A aplicação instala-se no telemóvel como uma app: abres o site, instalas no ecrã principal, e passa a abrir com ícone próprio e sem a barra do browser. Funciona offline para veres o treino do dia.
 
@@ -88,7 +88,9 @@ A seguir, o **esforço percebido** numa escala de 1 a 10 — útil quando não q
 
 A **estrutura** é o treino escrito por extenso: aquecimento, parte principal, arrefecimento, com os ritmos e as zonas de cada parte. É isto que vai para o relógio.
 
-Em baixo, a **nota do treinador** diz-te o erro mais comum nesse tipo de sessão. E quando correres, a atividade aparece ligada à sessão, para comparares.
+Em baixo, a **nota do treinador** diz-te o erro mais comum nesse tipo de sessão.
+
+**Depois de correres**, a mesma página passa a ser sobre o que fizeste. Os números passam a ser os reais, com o previsto em letra pequena por baixo, e aparecem as zonas de frequência cardíaca em que estiveste, o **mapa do percurso**, os **parciais por quilómetro** e as sapatilhas que usaste. O que estava planeado não desaparece: fica dobrado mais abaixo, em "O que estava previsto", para consultares se quiseres.
 
 ### Calendário
 

@@ -1,6 +1,5 @@
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 import { WorkoutExportButton } from "@/components/dashboard/WorkoutExportModal";
@@ -10,6 +9,12 @@ import { SessionDetailLoader } from "@/components/dashboard/SessionDetailLoader"
 import { sessionTypeLabel, sessionTypeDescription } from "@/lib/session-types";
 import { getSessionUserId } from "@/lib/session";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { ActivityRoute } from "@/components/dashboard/ActivityRoute";
+import { ActivitySplits } from "@/components/dashboard/ActivitySplits";
+import { ShoeSelector } from "@/components/dashboard/ShoeSelector";
+import ActivityShareCard from "@/components/dashboard/ActivityShareCard";
+import { trimTrackEnds } from "@/lib/share-privacy";
+import { formatClock } from "@/lib/format";
 
 const sessionTypeColors: Record<string, string> = {
   EASY: "bg-green-500/10 text-green-400 border-green-500/20",
@@ -50,6 +55,14 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
 
   if (!session || session.week.plan.athleteId !== athlete.id) notFound();
 
+  const sapatilhas = session.activity && session.sport === "RUNNING"
+    ? await prisma.shoe.findMany({
+        where: { athleteId: athlete.id },
+        orderBy: [{ retired: "asc" }, { createdAt: "desc" }],
+        select: { id: true, name: true, brand: true, retired: true },
+      })
+    : [];
+
   const zones = session.plannedZones as Record<string, number> | null;
 
   // Once the session has been run, the page is about the run, not the
@@ -58,6 +71,11 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
   // through to another page to see what he had actually done.
   const feito = session.activity;
   const zonasReais = (feito?.hrZones ?? null) as Record<string, number> | null;
+  // A consulta já trazia isto; faltava mostrá-lo. Eram a razão do segundo
+  // clique: o mapa e os parciais viviam noutra página.
+  const percurso = (feito?.gpsTrack ?? null) as
+    Array<{ lat: number; lng: number; ele?: number; hr?: number; pace?: number }> | null;
+  const parciais = (feito?.splits ?? null) as Array<{ km: number; pace: string; hr: number }> | null;
   const segundosEmZonas = zonasReais
     ? Object.values(zonasReais).reduce((a, b) => a + (b ?? 0), 0)
     : 0;
@@ -236,11 +254,37 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
               </div>
             )}
 
-            <Link href={`/dashboard/activity/${feito.id}`}
-              className="mt-5 flex items-center justify-center gap-1 text-sm text-green-400 hover:text-green-300 font-medium transition-colors">
-              Ver splits, mapa e análise completa →
-            </Link>
           </div>
+        )}
+
+        {/* O que o relógio registou. Estava tudo noutra página, atrás de um
+            link: quem clica num treino já feito quer ver o que correu, não
+            uma antecâmara com o resumo e uma promessa do resto. */}
+        {feito && (
+          <>
+            <ActivityRoute gpsTrack={percurso} elevationGain={feito.elevationGain} />
+            <ActivitySplits splits={parciais} />
+            {session.sport === "RUNNING" && (
+              <ShoeSelector
+                activityId={feito.id}
+                currentShoeId={feito.shoeId ?? null}
+                shoes={sapatilhas}
+              />
+            )}
+            <ActivityShareCard
+              activityId={feito.id}
+              shareToken={feito.shareToken}
+              trimMap={athlete.shareTrimMap}
+              route={athlete.shareTrimMap ? trimTrackEnds(percurso ?? []) : percurso ?? []}
+              name={feito.name ?? session.name}
+              distance={feito.distance != null ? (feito.distance / 1000).toFixed(2) : null}
+              duration={feito.duration != null ? formatClock(feito.duration) : null}
+              avgPace={feito.avgPace ?? null}
+              avgHR={feito.avgHR ?? null}
+              date={feito.date.toISOString()}
+              sport={feito.sport}
+            />
+          </>
         )}
 
         {/* ---- The plan. Reference once the session is done, so it is folded
