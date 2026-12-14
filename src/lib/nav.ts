@@ -38,6 +38,7 @@ export const SECUNDARIOS: Destino[] = [
   { href: "/dashboard/shoes", label: "Sapatilhas", nota: "Quilómetros por par e quando trocar" },
   { href: "/dashboard/plans", label: "Histórico", nota: "Os blocos já cumpridos e o que foi treinado" },
   { href: "/dashboard/chat", label: "Chat IA", nota: "Perguntas ao treinador sobre o teu treino" },
+  { href: "/dashboard/ajuda", label: "Ajuda", nota: "Como usar a aplicação, de uma ponta à outra" },
 ];
 
 export const PERFIL: Destino = { href: "/dashboard/profile", label: "Perfil", nota: "Dados, ligações e notificações" };
