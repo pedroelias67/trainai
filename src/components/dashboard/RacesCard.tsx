@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -275,6 +277,19 @@ export function RacesCard({ races, targetEventId }: { races: Race[]; targetEvent
                 {editar === race.id ? "fechar" : "alterar"}
               </button>
             </p>
+          )}
+
+          {/* The race-day strategy — what to run the first kilometre at, when to
+              drink, what to do if it goes wrong. It was built, it works, and it
+              had no link anywhere in the app: the only way in was to type the
+              event's id into the address bar. */}
+          {!passada && (
+            <Link
+              href={`/dashboard/race-plan/${race.id}`}
+              className="inline-block mt-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] underline underline-offset-2 transition-colors"
+            >
+              Estratégia para o dia da prova →
+            </Link>
           )}
 
           {editar === race.id && (

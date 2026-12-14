@@ -26,6 +26,15 @@ export type IntervalsReason =
 
 export type IntervalsVerdict = LinkStatus & { reason: IntervalsReason };
 
+/**
+ * Why the activities stopped arriving.
+ *
+ * Separate from the watch reasons: one is about workouts leaving the app, the
+ * other about training coming in. Both silently stop, and only the second was
+ * being shown anywhere.
+ */
+export type StravaReason = "strava-revoked" | "strava-failing" | "strava-quiet";
+
 export type ConnectionFacts = {
   stravaConnected: boolean;
   stravaSyncError: string | null;
@@ -177,7 +186,7 @@ export function worstLevel(...levels: Level[]): Level {
 
 export type WatchNotice = {
   /** Which condition this is, for callers that say it a different way — the email. */
-  reason: IntervalsReason;
+  reason: IntervalsReason | StravaReason;
   level: "warning" | "error";
   title: string;
   detail: string;
@@ -185,12 +194,71 @@ export type WatchNotice = {
 };
 
 const PERFIL = { label: "Ligar o relógio", href: "/dashboard/profile" };
+const LIGACOES = { label: "Abrir as ligações", href: "/dashboard/profile/ligacoes" };
 const PLANO = { label: "Abrir o plano", href: "/dashboard/plan" };
 const DEFINICOES = {
   label: "Abrir definições do Intervals.icu",
   href: "https://intervals.icu/settings",
   external: true,
 };
+
+/**
+ * What to tell the athlete when their training stops arriving.
+ *
+ * A broken Strava link is the quietest failure the app has: nothing errors, no
+ * page looks wrong, the activity list simply stops growing. The athlete keeps
+ * running, the plan keeps marking sessions undone, the weekly report keeps
+ * going out with nothing in it, and the first clue is noticing weeks later
+ * that nothing has been recorded.
+ *
+ * Unlike the watch notices this does not wait for an active plan: a revoked
+ * link loses training whether or not there is a plan to lose it from.
+ */
+export function stravaNotice(f: ConnectionFacts, now = new Date()): WatchNotice | null {
+  if (!f.stravaConnected) {
+    // Never connected is not a failure — the onboarding asks for it, and
+    // nagging someone who trains without it is noise.
+    if (!f.stravaSyncError) return null;
+    return {
+      reason: "strava-revoked",
+      level: "error",
+      title: "A ligação ao Strava foi removida",
+      detail:
+        `Os teus treinos deixaram de chegar à app${f.stravaSyncErrorAt ? ` ${daysAgo(f.stravaSyncErrorAt, now)}` : ""}. ` +
+        "Enquanto estiver assim, o plano não sabe o que correste.",
+      action: LIGACOES,
+    };
+  }
+
+  if (f.stravaSyncError) {
+    return {
+      reason: "strava-failing",
+      level: "error",
+      title: "O Strava deixou de enviar os teus treinos",
+      detail:
+        `${f.stravaSyncError}${f.stravaSyncErrorAt ? ` (${daysAgo(f.stravaSyncErrorAt, now)})` : ""}. ` +
+        "Voltar a ligar costuma resolver.",
+      action: LIGACOES,
+    };
+  }
+
+  // Silence is ambiguous — a week off is a week off — so this one only speaks
+  // while a plan is running, and says both readings rather than accusing the
+  // connection of something it may not have done.
+  if (f.hasActivePlan && f.lastActivityAt && daysSince(f.lastActivityAt, now) > QUIET_DAYS) {
+    return {
+      reason: "strava-quiet",
+      level: "warning",
+      title: `Não chega uma atividade ${daysAgo(f.lastActivityAt, now)}`,
+      detail:
+        "Tens um plano a correr e nada registado desde então. Ou tens estado parado, ou o Strava " +
+        "deixou de entregar os treinos — vale a pena confirmar qual.",
+      action: LIGACOES,
+    };
+  }
+
+  return null;
+}
 
 /**
  * What to tell the athlete about their workouts reaching their watch, or

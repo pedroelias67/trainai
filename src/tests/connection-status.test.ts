@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { daysAgo, intervalsStatus, stravaStatus, worstLevel, type ConnectionFacts } from "@/lib/connection-status";
+import { daysAgo, intervalsStatus, stravaNotice, stravaStatus, worstLevel, type ConnectionFacts } from "@/lib/connection-status";
 
 const now = new Date("2026-09-15T12:00:00Z");
 const ago = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
@@ -90,5 +90,51 @@ describe("helpers", () => {
     expect(daysAgo(ago(0.2), now)).toBe("hoje");
     expect(daysAgo(ago(1.5), now)).toBe("ontem");
     expect(daysAgo(ago(12), now)).toBe("há 12 dias");
+  });
+});
+
+describe("stravaNotice", () => {
+  it("says nothing while the activities keep arriving", () => {
+    expect(stravaNotice(facts(), now)).toBeNull();
+  });
+
+  it("says nothing to someone who never connected it", () => {
+    // Asked for at onboarding; nagging someone who trains without it is noise.
+    expect(stravaNotice(facts({ stravaConnected: false, lastActivityAt: null }), now)).toBeNull();
+  });
+
+  it("speaks up when the link was revoked, plan or no plan", () => {
+    const aviso = stravaNotice(facts({
+      stravaConnected: false,
+      stravaSyncError: "O atleta revogou o acesso",
+      stravaSyncErrorAt: ago(9),
+      hasActivePlan: false,
+    }), now);
+    expect(aviso).toMatchObject({ reason: "strava-revoked", level: "error" });
+    expect(aviso?.detail).toContain("há 9 dias");
+  });
+
+  it("speaks up when the sync is failing", () => {
+    const aviso = stravaNotice(facts({ stravaSyncError: "O Strava recusou o acesso", stravaSyncErrorAt: ago(2) }), now);
+    expect(aviso).toMatchObject({ reason: "strava-failing", level: "error" });
+    expect(aviso?.detail).toContain("O Strava recusou o acesso");
+  });
+
+  it("asks about a long silence, instead of blaming the connection", () => {
+    const aviso = stravaNotice(facts({ lastActivityAt: ago(12) }), now);
+    expect(aviso).toMatchObject({ reason: "strava-quiet", level: "warning" });
+    // Both readings, because a fortnight off is also a fortnight off.
+    expect(aviso?.detail).toContain("parado");
+  });
+
+  it("stays quiet about a silence when no plan is running", () => {
+    expect(stravaNotice(facts({ lastActivityAt: ago(30), hasActivePlan: false }), now)).toBeNull();
+  });
+
+  it("reports the broken link rather than the silence it causes", () => {
+    const aviso = stravaNotice(facts({
+      stravaSyncError: "Token expirado", stravaSyncErrorAt: ago(20), lastActivityAt: ago(20),
+    }), now);
+    expect(aviso?.reason).toBe("strava-failing");
   });
 });

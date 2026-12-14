@@ -290,47 +290,9 @@ export default async function DashboardPage() {
                 </div>
               )}
 
-              {/* Race prediction */}
-              {activePlan && (
-                <RacePrediction
-                  records={personalRecords.map(r => ({ distance: r.distance, timeSeconds: r.timeSeconds }))}
-                  recentBestPaceSec={recentBestPaceSec}
-                  recentBestDistM={recentBestDistM}
-                  targetDistance={activePlan.event.distance}
-                />
-              )}
-
-              {/* Recent activities feed */}
-              <RecentActivitiesFeed activities={athlete.activities.map((a) => ({
-                ...a,
-                date: a.date.toISOString(),
-              }))} />
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-4">
-              {/* Target event */}
-              <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] p-5">
-                <div className="absolute inset-0 bg-gradient-to-br from-green-500/8 to-transparent pointer-events-none" />
-                <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-3">Evento Alvo</p>
-                <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight mb-1">{activePlan.event.name}</h3>
-                <p className="text-[var(--text-muted)] text-sm first-letter:uppercase">
-                  {format(new Date(activePlan.event.date), "d 'de' MMMM yyyy", { locale: pt })}
-                </p>
-                {daysToEvent !== null && (
-                  <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-end gap-4">
-                    <div>
-                      <p className="text-3xl font-bold text-[var(--text-primary)]">{daysToEvent}</p>
-                      <p className="text-[var(--text-muted)] text-xs">dias restantes</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xl font-bold text-[var(--text-primary)]">{activePlan.currentWeek}<span className="text-[var(--text-faint)] text-sm">/{activePlan.totalWeeks}</span></p>
-                      <p className="text-[var(--text-muted)] text-xs">semana</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
+              {/* What needs doing, before what already happened. On a phone
+                  the columns stack, so this sat below the activity feed and the
+                  race forecast — screens away from the question it answers. */}
               {/* This week */}
               {currentWeek && (
                 <div className="card">
@@ -357,6 +319,48 @@ export default async function DashboardPage() {
               )}
 
               <WellnessCheckin />
+
+              {/* Recent activities feed */}
+              <RecentActivitiesFeed activities={athlete.activities.map((a) => ({
+                ...a,
+                date: a.date.toISOString(),
+              }))} />
+
+              {/* A forecast that moves month to month is context, not news.
+                  It was sitting above what the athlete ran yesterday. */}
+              {activePlan && (
+                <RacePrediction
+                  records={personalRecords.map(r => ({ distance: r.distance, timeSeconds: r.timeSeconds }))}
+                  recentBestPaceSec={recentBestPaceSec}
+                  recentBestDistM={recentBestDistM}
+                  targetDistance={activePlan.event.distance}
+                />
+              )}
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-4">
+              {/* Target event */}
+              <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] p-5">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-500/8 to-transparent pointer-events-none" />
+                <p className="text-green-400 text-xs font-medium uppercase tracking-widest mb-3">Evento Alvo</p>
+                <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight mb-1">{activePlan.event.name}</h3>
+                <p className="text-[var(--text-muted)] text-sm first-letter:uppercase">
+                  {format(new Date(activePlan.event.date), "d 'de' MMMM yyyy", { locale: pt })}
+                </p>
+                {daysToEvent !== null && (
+                  <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-end gap-4">
+                    <div>
+                      <p className="text-3xl font-bold text-[var(--text-primary)]">{daysToEvent}</p>
+                      <p className="text-[var(--text-muted)] text-xs">dias restantes</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xl font-bold text-[var(--text-primary)]">{activePlan.currentWeek}<span className="text-[var(--text-faint)] text-sm">/{activePlan.totalWeeks}</span></p>
+                      <p className="text-[var(--text-muted)] text-xs">semana</p>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Training charts */}
               {athlete.activities.length >= 3 && (

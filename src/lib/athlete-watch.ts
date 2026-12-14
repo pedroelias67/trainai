@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { watchNotice, type WatchNotice } from "@/lib/connection-status";
+import { watchNotice, stravaNotice, type WatchNotice } from "@/lib/connection-status";
 
 /**
  * What to tell this athlete about their workouts reaching their watch.
@@ -23,16 +23,18 @@ export async function loadWatchNotice(athleteId: string): Promise<WatchNotice | 
       intervalsIcuSendsToWatch: true,
       intervalsIcuWatchBrand: true,
       trainingPlans: { where: { status: "ACTIVE" }, select: { id: true }, take: 1 },
+      // The newest activity, for the gap that says the training stopped
+      // arriving. One indexed row, not a count.
+      activities: { orderBy: { date: "desc" }, select: { date: true }, take: 1 },
     },
   });
   if (!athlete) return null;
 
-  return watchNotice({
+  const factos = {
     stravaConnected: athlete.stravaConnected,
     stravaSyncError: athlete.stravaSyncError,
     stravaSyncErrorAt: athlete.stravaSyncErrorAt,
-    // Not read for the watch verdict; Strava is a separate question.
-    lastActivityAt: null,
+    lastActivityAt: athlete.activities[0]?.date ?? null,
     intervalsConnected: !!athlete.intervalsIcuApiKey,
     intervalsIcuLastPushAt: athlete.intervalsIcuLastPushAt,
     intervalsIcuPushError: athlete.intervalsIcuPushError,
@@ -41,5 +43,9 @@ export async function loadWatchNotice(athleteId: string): Promise<WatchNotice | 
     intervalsIcuSendsToWatch: athlete.intervalsIcuSendsToWatch,
     intervalsIcuWatchBrand: athlete.intervalsIcuWatchBrand,
     hasActivePlan: athlete.trainingPlans.length > 0,
-  });
+  };
+
+  // Training coming in before workouts going out: if Strava is broken there is
+  // nothing for the plan to judge, and fixing the watch first fixes nothing.
+  return stravaNotice(factos) ?? watchNotice(factos);
 }
