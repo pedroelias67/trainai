@@ -31,6 +31,9 @@ const ECRA = { largura: 1200, altura: 850 };
 const TELEMOVEL = { largura: 390, altura: 844 };
 
 const SESSAO = "cmxm8j1qf0004kvx4mt0uxrk6"; // Tempo Curto Limiar, 16 dez
+// Uma sessão já corrida e já analisada — a de cima ainda não tinha sido feita,
+// e a análise do treino só existe depois de a corrida chegar do Strava.
+const SESSAO_FEITA = "cmxm8j1qg0007kvx43u335ej3"; // Longo Aeróbico Base, 20 dez
 
 /**
  * JS para rolar até ao elemento mais fundo cujo texto bate com `padrao`.
@@ -93,6 +96,14 @@ const CAPTURAS: Captura[] = [
     mostra: "a estrutura do treino, passo a passo",
     antes: rolarAte("/Estrutura do treino/i", 60),
     espera: 600,
+  },
+  {
+    ficheiro: "17-analise-do-treino", url: `/dashboard/session/${SESSAO_FEITA}`,
+    mostra: "o que o treinador escreveu sobre o treino, por baixo dos números",
+    // Enquadra a partir dos números reais, para a captura mostrar o que a
+    // análise está a ler e não só o texto solto.
+    antes: rolarAte("/Atividade realizada/i", 40),
+    espera: 900,
   },
   { ficheiro: "11-ligacoes", url: "/dashboard/profile/ligacoes", mostra: "Strava, Intervals.icu e Garmin" },
   { ficheiro: "12-telemovel-inicio", url: "/dashboard", mostra: "o início num telemóvel", telemovel: true },

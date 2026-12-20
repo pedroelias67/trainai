@@ -92,6 +92,8 @@ Em baixo, a **nota do treinador** diz-te o erro mais comum nesse tipo de sessão
 
 **Depois de correres**, a mesma página passa a ser sobre o que fizeste. Os números passam a ser os reais, com o previsto em letra pequena por baixo, e aparecem as zonas de frequência cardíaca em que estiveste, o **mapa do percurso**, os **parciais por quilómetro** e as sapatilhas que usaste. O que estava planeado não desaparece: fica dobrado mais abaixo, em "O que estava previsto", para consultares se quiseres.
 
+![A análise do treino, por baixo dos números que ela lê](imagens/17-analise-do-treino.jpg)
+
 E logo abaixo dos números aparece a **análise do treino**: o treinador lê o que pediu e o que fizeste, e escreve-te umas linhas sobre essa sessão — se cumpriste, onde te desviaste, e o que fazer no treino seguinte. É escrita assim que a corrida chega do Strava, normalmente poucos minutos depois de acabares, e não é a mesma coisa que a *nota do treinador* que aparece mais abaixo: essa é a dica escrita antes de correres, sobre o erro mais comum naquele tipo de sessão.
 
 A análise julga sempre pelas **tuas** zonas de frequência cardíaca, as que a aplicação calcula a partir da tua máxima e da tua frequência em repouso — as mesmas que vês na página das Zonas. Não usa as zonas que tiveres configuradas no Strava, que podem ser outras.
