@@ -284,6 +284,13 @@ model TrainingSession {
   cancelled        Boolean     @default(false)
   activityId       String?
   athleteNote      String?
+  // What the coach said about THIS session, written when the activity arrives
+  // from Strava. The weekly report already compared plan against done, but only
+  // on Sunday evening and only in a batch of five: an easy run taken out at
+  // threshold pace was read eleven hours after it was run, and Monday's was
+  // read six days late. Written once and kept — see analysedAt.
+  coachAnalysis    String?
+  analysedAt       DateTime?
   createdAt        DateTime    @default(now())
 
   week     TrainingWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)

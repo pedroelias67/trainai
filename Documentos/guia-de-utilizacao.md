@@ -76,6 +76,8 @@ Se tiveres as notificações ligadas, recebes de manhã um aviso com o treino do
 
 Não tens de marcar nada. O treino chega do Strava sozinho e liga-se à sessão do plano. Aparece nas **Atividades** e na sessão correspondente, para comparares o planeado com o feito.
 
+Poucos minutos depois, o treinador escreve a **análise do treino** nessa página: se cumpriste o que estava pedido, onde te desviaste, e o que fazer a seguir. Não esperas por domingo para saber como correu.
+
 ### Se falhares um treino
 
 Nada. Não apagues nem marques nada.
@@ -85,6 +87,8 @@ Ao domingo à noite a aplicação olha para a semana toda e tem isso em conta na
 ### Domingo à noite
 
 Recebes por email a **análise da semana**: o que estava planeado, o que correste, e o que muda a seguir. Se cumpriste tudo com folga, a semana seguinte sobe; se foi à rasca, alivia.
+
+É outra coisa da análise de cada treino. Aquela olha para uma sessão; esta olha para a semana inteira — e é esta que mexe no plano.
 
 ### Segunda-feira
 

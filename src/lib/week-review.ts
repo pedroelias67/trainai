@@ -216,75 +216,123 @@ export function reviewWeek(sessions: PlannedRow[], activities: ActivityRow[]): W
   return { sessions: revistas, extra };
 }
 
+/**
+ * One reconciled session, written for the model.
+ *
+ * Shared by the weekly analysis and by the note written on a single session as
+ * it arrives from Strava. Two readings of the same facts must not disagree, and
+ * they would the moment one of them grew its own formatter: the rules below —
+ * the main block, the climb, the athlete's own words — were each added here
+ * after the analysis got a session wrong without them.
+ */
+export function formatReviewedSession(s: ReviewedSession): string {
+  const pedido = [
+    s.planned.distanceKm != null ? `${s.planned.distanceKm} km` : null,
+    s.planned.durationMin != null ? `${s.planned.durationMin} min` : null,
+    s.planned.pace ?? null,
+    s.planned.elevationM != null ? `${s.planned.elevationM} m D+` : null,
+  ].filter(Boolean).join(", ");
+
+  if (s.done === null) return `- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. NÃO FEITO.`;
+
+  const feito = [
+    s.done.distanceKm != null ? `${s.done.distanceKm} km` : null,
+    s.done.durationMin != null ? `${s.done.durationMin} min` : null,
+    s.done.avgPace ? `média ${s.done.avgPace}` : null,
+    s.done.climb ?? null,
+    s.done.avgHR != null ? `FC ${s.done.avgHR}` : null,
+  ].filter(Boolean).join(", ");
+
+  const linhas = [`- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. FEITO${feito ? `: ${feito}` : ""}.`];
+
+  // The structure says what the target pace was actually for. Without it a
+  // "3 km block at 5:00/km" looks like "6 km at 5:00/km", and a run whose
+  // block was nailed gets written up as a miss.
+  if (s.structure) {
+    if (s.structure.warmup) linhas.push(`    aquecimento pedido: ${s.structure.warmup}`);
+    if (s.structure.mainSet) linhas.push(`    BLOCO PRINCIPAL pedido: ${s.structure.mainSet}`);
+    if (s.structure.cooldown) linhas.push(`    arrefecimento pedido: ${s.structure.cooldown}`);
+  }
+
+  // Said on the session rather than only in the rules at the bottom: the
+  // model is reading one line at a time, and this is the line where the
+  // temptation to compare a climb against a flat target arises.
+  if (s.done.paceMeaningful === false) {
+    linhas.push(
+      "    TERRENO: a subir. O ritmo desta sessão NÃO mede o esforço e não serve para avaliar" +
+      " cumprimento — usa a FC, o RPE e o desnível."
+    );
+  }
+
+  // Said next to the pace it explains. A race has no main block, so the rule
+  // about judging by the block does not reach it, and without this the only
+  // thing left to compare is an average against a flat target.
+  if (s.done.steepestKm) {
+    linhas.push(
+      `    SUBIDA CONCENTRADA: ${s.done.steepestKm}. O ritmo desse quilómetro e dos seguintes` +
+      " não se compara com o alvo nem com os restantes — a rampa explica-o."
+    );
+  }
+
+  // Before the splits, because it explains them. A note is first-hand and
+  // the numbers are not: a heavy stomach and a cautious start look identical
+  // in a pace column, and only one of them is a training problem.
+  if (s.note) linhas.push(`    O ATLETA ESCREVEU: "${s.note}"`);
+
+  // And the splits are how the block can be found inside the average.
+  if (s.done.splits) {
+    const km = s.done.splits
+      .map(sp => `km${sp.km} ${sp.pace ?? "?"}${sp.hr != null ? ` FC${sp.hr}` : ""}${
+        sp.elevation != null && sp.elevation !== 0 ? ` ${sp.elevation > 0 ? "+" : ""}${sp.elevation}m` : ""}`)
+      .join(" · ");
+    linhas.push(`    ritmo km a km: ${km}`);
+  }
+
+  return linhas.join("\n");
+}
+
+/**
+ * Why the average is the wrong number to judge a structured session by.
+ *
+ * Travels with the session rather than living only in the weekly prompt: the
+ * per-session note reads one session and would otherwise compare a whole run's
+ * average against a target meant for its main block.
+ */
+export const REGRA_BLOCO_PRINCIPAL = [
+  "O ritmo-alvo de uma sessão é o ritmo do BLOCO PRINCIPAL, não do treino todo. Um treino com",
+  "aquecimento e arrefecimento tem sempre uma média mais lenta do que o seu bloco, e comparar",
+  "essa média com o alvo dá sempre incumprimento, mesmo quando o bloco foi cumprido. Quando a",
+  "sessão tem BLOCO PRINCIPAL, avalia o cumprimento pelos quilómetros do bloco na lista de",
+  "ritmos km a km — e nunca pela média. O mesmo vale ao contrário: um bloco corrido muito acima",
+  "do alvo é excesso de intensidade, ainda que a média do treino pareça certa.",
+];
+
+/** First-hand account beats inference from the numbers. */
+export const REGRA_NOTA_DO_ATLETA = [
+  "O QUE O ATLETA ESCREVEU. Onde aparece O ATLETA ESCREVEU, essa é a explicação em",
+  "primeira mão do que se passou na sessão, e tem precedência sobre o que inferirias dos",
+  "números. Um estômago pesado, uma noite mal dormida, uma partida travada pela multidão",
+  "ou uma dor são coisas que o ritmo não distingue de falta de forma — e tratar uma pela",
+  "outra leva a mudar o treino quando não era o treino que estava errado. Usa a nota para",
+  "explicar o desvio e diz ao atleta o que fazer com essa causa; não a trates como desculpa",
+  "nem a ignores.",
+];
+
+/** On a slope the clock stops measuring effort. */
+export const REGRA_TERRENO = [
+  "TRAIL E TERRENO. Em piso inclinado o ritmo deixa de medir o esforço: o mesmo atleta que",
+  "faz 4:50/km no plano faz 9:00/km a subir 15% e está a trabalhar MAIS, não menos. Nas",
+  "sessões marcadas TERRENO acima, não compares ritmos com alvos nem entre sessões, não",
+  "escrevas que o atleta esteve lento, e avalia pela frequência cardíaca, pelo RPE, pelo",
+  "desnível acumulado e pelo tempo em pé. O D+ semanal é a carga que progride num plano de",
+  "trail, como os quilómetros são na estrada.",
+];
+
 /** The reconciled week, written for the model. */
 export function formatWeekReview(review: WeekReview): string {
   const feitas = review.sessions.filter(s => s.done !== null).length;
 
-  const linhas = review.sessions.map(s => {
-    const pedido = [
-      s.planned.distanceKm != null ? `${s.planned.distanceKm} km` : null,
-      s.planned.durationMin != null ? `${s.planned.durationMin} min` : null,
-      s.planned.pace ?? null,
-      s.planned.elevationM != null ? `${s.planned.elevationM} m D+` : null,
-    ].filter(Boolean).join(", ");
-
-    if (s.done === null) return `- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. NÃO FEITO.`;
-
-    const feito = [
-      s.done.distanceKm != null ? `${s.done.distanceKm} km` : null,
-      s.done.durationMin != null ? `${s.done.durationMin} min` : null,
-      s.done.avgPace ? `média ${s.done.avgPace}` : null,
-      s.done.climb ?? null,
-      s.done.avgHR != null ? `FC ${s.done.avgHR}` : null,
-    ].filter(Boolean).join(", ");
-
-    const linhas = [`- ${s.day} — ${s.sessionType} "${s.name}": pedido ${pedido}. FEITO${feito ? `: ${feito}` : ""}.`];
-
-    // The structure says what the target pace was actually for. Without it a
-    // "3 km block at 5:00/km" looks like "6 km at 5:00/km", and a run whose
-    // block was nailed gets written up as a miss.
-    if (s.structure) {
-      if (s.structure.warmup) linhas.push(`    aquecimento pedido: ${s.structure.warmup}`);
-      if (s.structure.mainSet) linhas.push(`    BLOCO PRINCIPAL pedido: ${s.structure.mainSet}`);
-      if (s.structure.cooldown) linhas.push(`    arrefecimento pedido: ${s.structure.cooldown}`);
-    }
-
-    // Said on the session rather than only in the rules at the bottom: the
-    // model is reading one line at a time, and this is the line where the
-    // temptation to compare a climb against a flat target arises.
-    if (s.done.paceMeaningful === false) {
-      linhas.push(
-        "    TERRENO: a subir. O ritmo desta sessão NÃO mede o esforço e não serve para avaliar" +
-        " cumprimento — usa a FC, o RPE e o desnível."
-      );
-    }
-
-    // Said next to the pace it explains. A race has no main block, so the rule
-    // about judging by the block does not reach it, and without this the only
-    // thing left to compare is an average against a flat target.
-    if (s.done.steepestKm) {
-      linhas.push(
-        `    SUBIDA CONCENTRADA: ${s.done.steepestKm}. O ritmo desse quilómetro e dos seguintes` +
-        " não se compara com o alvo nem com os restantes — a rampa explica-o."
-      );
-    }
-
-    // Before the splits, because it explains them. A note is first-hand and
-    // the numbers are not: a heavy stomach and a cautious start look identical
-    // in a pace column, and only one of them is a training problem.
-    if (s.note) linhas.push(`    O ATLETA ESCREVEU: "${s.note}"`);
-
-    // And the splits are how the block can be found inside the average.
-    if (s.done.splits) {
-      const km = s.done.splits
-        .map(sp => `km${sp.km} ${sp.pace ?? "?"}${sp.hr != null ? ` FC${sp.hr}` : ""}${
-          sp.elevation != null && sp.elevation !== 0 ? ` ${sp.elevation > 0 ? "+" : ""}${sp.elevation}m` : ""}`)
-        .join(" · ");
-      linhas.push(`    ritmo km a km: ${km}`);
-    }
-
-    return linhas.join("\n");
-  });
+  const linhas = review.sessions.map(formatReviewedSession);
 
   const extras = review.extra.map(
     e => `- ${e.day} — ${e.name}: ${[
@@ -303,34 +351,10 @@ export function formatWeekReview(review: WeekReview): string {
     "for o nome que o relógio deu à corrida. Não voltes a emparelhar pelas datas nem concluas que",
     "uma sessão não foi feita por o nome não coincidir.",
     "",
-    "O ritmo-alvo de uma sessão é o ritmo do BLOCO PRINCIPAL, não do treino todo. Um treino com",
-    "aquecimento e arrefecimento tem sempre uma média mais lenta do que o seu bloco, e comparar",
-    "essa média com o alvo dá sempre incumprimento, mesmo quando o bloco foi cumprido. Quando a",
-    "sessão tem BLOCO PRINCIPAL, avalia o cumprimento pelos quilómetros do bloco na lista de",
-    "ritmos km a km — e nunca pela média. O mesmo vale ao contrário: um bloco corrido muito acima",
-    "do alvo é excesso de intensidade, ainda que a média do treino pareça certa.",
-    ...(review.sessions.some(s => s.note)
-      ? [
-          "",
-          "O QUE O ATLETA ESCREVEU. Onde aparece O ATLETA ESCREVEU, essa é a explicação em",
-          "primeira mão do que se passou na sessão, e tem precedência sobre o que inferirias dos",
-          "números. Um estômago pesado, uma noite mal dormida, uma partida travada pela multidão",
-          "ou uma dor são coisas que o ritmo não distingue de falta de forma — e tratar uma pela",
-          "outra leva a mudar o treino quando não era o treino que estava errado. Usa a nota para",
-          "explicar o desvio e diz ao atleta o que fazer com essa causa; não a trates como desculpa",
-          "nem a ignores.",
-        ]
-      : []),
+    ...REGRA_BLOCO_PRINCIPAL,
+    ...(review.sessions.some(s => s.note) ? ["", ...REGRA_NOTA_DO_ATLETA] : []),
     ...(review.sessions.some(s => s.done?.paceMeaningful === false) || review.sessions.some(s => s.terrain === "TRAIL")
-      ? [
-          "",
-          "TRAIL E TERRENO. Em piso inclinado o ritmo deixa de medir o esforço: o mesmo atleta que",
-          "faz 4:50/km no plano faz 9:00/km a subir 15% e está a trabalhar MAIS, não menos. Nas",
-          "sessões marcadas TERRENO acima, não compares ritmos com alvos nem entre sessões, não",
-          "escrevas que o atleta esteve lento, e avalia pela frequência cardíaca, pelo RPE, pelo",
-          "desnível acumulado e pelo tempo em pé. O D+ semanal é a carga que progride num plano de",
-          "trail, como os quilómetros são na estrada.",
-        ]
+      ? ["", ...REGRA_TERRENO]
       : []),
     extras.length > 0
       ? `\nTREINO FORA DO PLANO (não é incumprimento, é treino a mais):\n${extras.join("\n")}`

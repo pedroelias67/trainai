@@ -129,6 +129,24 @@ export const AJUDA: Seccao[] = [
         ],
       },
       {
+        id: "analise-do-treino",
+        pergunta: "Quem comenta cada treino que faço?",
+        resposta: [
+          "Assim que a corrida chega do Strava, o treinador compara-a com o que estava pedido " +
+            "e escreve umas linhas sobre **essa** sessão: se cumpriste, onde te desviaste e o " +
+            "que fazer no treino seguinte. Aparece na página da sessão, logo abaixo dos números, " +
+            "em **Análise do treino**.",
+          "Não confundas com a **nota do treinador**, mais abaixo na mesma página: essa é a dica " +
+            "escrita *antes* de correres, sobre o erro mais comum naquele tipo de sessão.",
+          "A análise usa as zonas de frequência cardíaca que a aplicação calcula para ti, as " +
+            "mesmas da página das Zonas — não as que tiveres configuradas no Strava, que podem " +
+            "ser diferentes.",
+          "Se um treino não tiver análise, ou é anterior a esta funcionalidade, ou não ficou " +
+            "ligado a nenhuma sessão do plano. A análise de domingo apanha-o à mesma.",
+        ],
+        ver: ["relatorio-semanal"],
+      },
+      {
         id: "relatorio-semanal",
         pergunta: "O que é o relatório semanal?",
         resposta: [
@@ -136,8 +154,10 @@ export const AJUDA: Seccao[] = [
             "escreve-te uma análise da semana. Chega por email e fica guardada no plano.",
           "É também nesse momento que a semana seguinte é ajustada: se cumpriste tudo com " +
             "folga, sobe; se foi à rasca, alivia.",
+          "É diferente da **análise do treino**, que é escrita treino a treino, à medida que " +
+            "cada corrida chega. Esta olha para a semana inteira e é a que muda o plano.",
         ],
-        ver: ["segunda-feira"],
+        ver: ["segunda-feira", "analise-do-treino"],
       },
       {
         id: "segunda-feira",

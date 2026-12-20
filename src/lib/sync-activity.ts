@@ -129,5 +129,9 @@ export async function syncStravaActivity(
     });
   }
 
-  return activity;
+  // The session is handed back rather than analysed here. Writing the coach's
+  // note costs a model call, and this function also runs in the manual sync,
+  // which re-imports the last 28 days on every press: the caller is the only
+  // one that knows whether this is one arriving run or a backfill.
+  return { activity, sessionId: matchingSession?.id ?? null };
 }

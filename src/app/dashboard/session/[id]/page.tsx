@@ -11,6 +11,7 @@ import { getSessionUserId } from "@/lib/session";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { ActivityRoute } from "@/components/dashboard/ActivityRoute";
 import { ActivitySplits } from "@/components/dashboard/ActivitySplits";
+import { SessionCoachNote } from "@/components/dashboard/SessionCoachNote";
 import { ShoeSelector } from "@/components/dashboard/ShoeSelector";
 import ActivityShareCard from "@/components/dashboard/ActivityShareCard";
 import { trimTrackEnds } from "@/lib/share-privacy";
@@ -260,6 +261,9 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
         {/* O que o relógio registou. Estava tudo noutra página, atrás de um
             link: quem clica num treino já feito quer ver o que correu, não
             uma antecâmara com o resumo e uma promessa do resto. */}
+        {/* Directly under the numbers it reads. */}
+        <SessionCoachNote note={session.coachAnalysis} writtenAt={session.analysedAt} />
+
         {feito && (
           <>
             <ActivityRoute gpsTrack={percurso} elevationGain={feito.elevationGain} />

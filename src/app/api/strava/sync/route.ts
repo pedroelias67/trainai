@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/prisma";
 import { getRecentStravaActivities, StravaAuthError } from "@/lib/strava";
 import { stravaId } from "@/lib/strava-ids";
 import { getValidStravaToken, recordStravaSync } from "@/lib/strava-connection";
 import { syncStravaActivity } from "@/lib/sync-activity";
+import { analyseSession } from "@/lib/session-review";
 import { recalculatePersonalRecords } from "@/lib/personal-records";
 import { getSessionUserId } from "@/lib/session";
 
@@ -19,6 +21,10 @@ export async function POST() {
   }
 
   let synced = 0;
+  // Sessions this sync linked for the first time. A re-press does not refill
+  // this list: syncStravaActivity only matches sessions still marked undone, so
+  // the twenty activities it re-imports every time return no session at all.
+  const porAnalisar: string[] = [];
   try {
     const accessToken = await getValidStravaToken(athlete);
     const afterTimestamp = Math.floor(Date.now() / 1000) - 28 * 24 * 60 * 60;
@@ -28,7 +34,8 @@ export async function POST() {
       // numérico já vem arredondado do JSON.parse.
       const id = stravaId(sa);
       if (!id) continue;
-      await syncStravaActivity(id, athlete.id, accessToken);
+      const { sessionId } = await syncStravaActivity(id, athlete.id, accessToken);
+      if (sessionId) porAnalisar.push(sessionId);
       synced++;
     }
     await recordStravaSync(athlete.id, null);
@@ -53,6 +60,22 @@ export async function POST() {
       // A failure here must not lose the activities that were just imported.
       console.error("Personal records recalculation failed:", err);
     }
+  }
+
+  // After the response: the athlete gets his activities back at once, and the
+  // notes are written behind it. Sequential, not in parallel — a sync that
+  // caught up on a week of training would otherwise fire five model calls at
+  // the same instant.
+  if (porAnalisar.length > 0) {
+    after(async () => {
+      for (const id of porAnalisar) {
+        try {
+          await analyseSession(id);
+        } catch (err) {
+          Sentry.captureException(err, { tags: { stage: "sync-session-note" } });
+        }
+      }
+    });
   }
 
   return NextResponse.json({ synced, records: records.length });

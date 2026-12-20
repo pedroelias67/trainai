@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { StravaAuthError } from "@/lib/strava";
 import { idFromJsonText } from "@/lib/strava-ids";
 import { syncStravaActivity } from "@/lib/sync-activity";
+import { analyseSession } from "@/lib/session-review";
 import { recalculatePersonalRecords } from "@/lib/personal-records";
 import * as Sentry from "@sentry/nextjs";
 import {
@@ -85,10 +86,11 @@ async function handleEvent(
 
   if (event.object_type !== "activity" || event.aspect_type !== "create") return;
 
+  let sessionId: string | null = null;
   try {
     const accessToken = await getValidStravaToken(athlete);
     if (!objectId) return;
-    await syncStravaActivity(objectId, athlete.id, accessToken);
+    ({ sessionId } = await syncStravaActivity(objectId, athlete.id, accessToken));
     await recordStravaSync(athlete.id, null);
   } catch (err) {
     await recordStravaSync(athlete.id, err).catch(() => {});
@@ -106,5 +108,19 @@ async function handleEvent(
   } catch (err) {
     // The activity is already saved; a records failure must not undo that.
     Sentry.captureException(err, { tags: { stage: "webhook-records" } });
+  }
+
+  // The point of doing this here, and not on Sunday with the rest of the week:
+  // the athlete reads it while the run is still the thing he is thinking about.
+  // Last on purpose — a model call is the slowest and most failure-prone step,
+  // and the activity and the records must already be saved before it is tried.
+  if (sessionId) {
+    try {
+      await analyseSession(sessionId);
+    } catch (err) {
+      // No note is a note missing, not an activity lost. The weekly analysis
+      // still reads this session on Sunday either way.
+      Sentry.captureException(err, { tags: { stage: "webhook-session-note" } });
+    }
   }
 }
