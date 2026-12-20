@@ -12,6 +12,51 @@ export const claude = new Anthropic({
 
 export const CLAUDE_MODEL = "claude-sonnet-4-6";
 
+/**
+ * Asks the model and returns the text, with any code fence stripped.
+ *
+ * The stop_reason check is why this exists. A response that hits max_tokens
+ * stops mid-sentence, and when the caller is expecting JSON the only thing it
+ * ever learns is a parser complaint about a position in a string — "Expected
+ * double-quoted property name at position 2697", which names neither the cause
+ * nor the fix. On 20 December 2026 that cost an athlete his week: the weekly
+ * cron could not adjust the coming week, the mail told him the plan stood as
+ * written, and the logged error said nothing about a token limit.
+ *
+ * `para` names the call in the message, because by the time anyone reads it
+ * they are looking at a stack trace from a cron job at seven in the evening.
+ */
+async function pedeTexto(prompt: string, maxTokens: number, para: string): Promise<string> {
+  const message = await claude.messages.create({
+    model: CLAUDE_MODEL,
+    max_tokens: maxTokens,
+    messages: [{ role: "user", content: prompt }],
+  });
+
+  if (message.stop_reason === "max_tokens") {
+    throw new Error(
+      `A resposta da IA para "${para}" foi cortada ao atingir o limite de ${maxTokens} tokens. ` +
+      "Não é um erro de formato: é resposta a mais para o limite. Sobe o max_tokens desta chamada."
+    );
+  }
+
+  const content = message.content[0];
+  if (content.type !== "text") throw new Error(`Resposta inesperada da IA para "${para}"`);
+  return content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
+}
+
+/** The same, parsed, with a message that says which call produced the bad JSON. */
+async function pedeJson<T>(prompt: string, maxTokens: number, para: string): Promise<T> {
+  const texto = await pedeTexto(prompt, maxTokens, para);
+  try {
+    return JSON.parse(texto) as T;
+  } catch (err) {
+    throw new Error(
+      `A resposta da IA para "${para}" não é JSON válido: ${(err as Error).message}`
+    );
+  }
+}
+
 export interface TrainingPlanRequest {
   athlete: {
     name: string;
@@ -105,18 +150,9 @@ Responde em JSON com EXATAMENTE esta estrutura:
 
 Responde APENAS com JSON válido, sem markdown.`;
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    // A full training week came back at 1534 tokens; 2048 left little room, and
-    // a response cut short is invalid JSON, which loses the whole report.
-    max_tokens: 4000,
-    messages: [{ role: "user", content: prompt }],
-  });
-
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Resposta inesperada da IA");
-  const text = content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
-  return JSON.parse(text);
+  // A full training week came back at 1534 tokens; 2048 left little room, and
+  // a response cut short is invalid JSON, which loses the whole report.
+  return pedeJson(prompt, 4000, "análise da semana");
 }
 
 export interface SessionAdjustment {
@@ -171,16 +207,12 @@ Responde em JSON com EXATAMENTE esta estrutura (array):
 
 Responde APENAS com JSON válido (array), sem markdown.`;
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 1024,
-    messages: [{ role: "user", content: prompt }],
-  });
-
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Resposta inesperada da IA");
-  const text = content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
-  return JSON.parse(text);
+  // Was 1024, and 1024 was never enough. This returns one object per session,
+  // each carrying a written reason, so the length grows with the week: five
+  // sessions off a long analysis came back at 4939 characters, around 1400
+  // tokens, and the cap cut it mid-word. It failed only for the athletes whose
+  // weeks ran long, which is why it looked like bad luck rather than a limit.
+  return pedeJson(prompt, 4000, "ajustes às sessões da semana seguinte");
 }
 
 // ── Two-phase plan generation ────────────────────────────────────────────────
@@ -288,14 +320,7 @@ Responde APENAS com JSON válido, sem markdown:
   ]
 }`;
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 8000,
-    messages: [{ role: "user", content: prompt }],
-  });
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Resposta inesperada da IA");
-  return content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
+  return pedeTexto(prompt, 8000, "esqueleto do plano");
 }
 
 export interface SessionDetail {
@@ -391,15 +416,7 @@ Responde APENAS com JSON válido, um array com um objeto por sessão, sem markdo
   }
 ]`;
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 8000,
-    messages: [{ role: "user", content: prompt }],
-  });
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Resposta inesperada da IA");
-  const texto = content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
-  const parsed = JSON.parse(texto);
+  const parsed = await pedeJson<unknown>(prompt, 8000, "detalhe das sessões da semana");
   return Array.isArray(parsed) ? parsed : [];
 }
 
@@ -480,12 +497,5 @@ Responde APENAS com JSON válido, sem markdown:
   ]
 }`;
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 8000,
-    messages: [{ role: "user", content: prompt }],
-  });
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Resposta inesperada da IA");
-  return content.text.replace(/^```(?:json)?\r?\n?/i, "").replace(/\r?\n?```\s*$/i, "").trim();
+  return pedeTexto(prompt, 8000, "extensão do plano");
 }
