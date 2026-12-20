@@ -140,7 +140,8 @@ export const AJUDA: Seccao[] = [
             "escrita *antes* de correres, sobre o erro mais comum naquele tipo de sessão.",
           "A análise usa as zonas de frequência cardíaca que a aplicação calcula para ti, as " +
             "mesmas da página das Zonas — não as que tiveres configuradas no Strava, que podem " +
-            "ser diferentes.",
+            "ser diferentes. As barras de zonas que vês nos ecrãs são contadas da mesma " +
+            "maneira, por isso o que lês nos números é o mesmo que o treinador leu.",
           "Se um treino não tiver análise, ou é anterior a esta funcionalidade, ou não ficou " +
             "ligado a nenhuma sessão do plano. A análise de domingo apanha-o à mesma.",
         ],
@@ -345,9 +346,30 @@ export const AJUDA: Seccao[] = [
           "Cinco faixas de frequência cardíaca, da mais leve à mais dura. Quase todo o treino " +
             "acontece nas duas primeiras — correr devagar a sério é o que permite correr " +
             "depressa nos dias em que é para correr depressa.",
-          "A página **Zonas** mostra-te as tuas, com os batimentos e o ritmo de cada uma.",
+          "A página **Zonas** mostra-te as tuas, com os batimentos e o ritmo de cada uma. São " +
+            "estas as zonas de toda a aplicação: é nelas que os treinos te são pedidos, é nelas " +
+            "que o treinador julga cada sessão, e é nelas que se conta o tempo por zona das " +
+            "tuas corridas.",
         ],
-        ver: ["zonas-repouso", "sessao-ritmos"],
+        ver: ["zonas-repouso", "zonas-strava", "sessao-ritmos"],
+      },
+      {
+        id: "zonas-strava",
+        pergunta: "O tempo por zona não bate certo com o do Strava.",
+        resposta: [
+          "Não tem de bater: são duas contas diferentes. O Strava mede contra a frequência " +
+            "máxima que tiveres configurado **lá**; esta aplicação mede contra as tuas zonas, as " +
+            "da página **Zonas**, que são as mesmas em que os treinos te são pedidos. A " +
+            "diferença chega a ser de uma zona inteira — um longo a 143 de média pode ser Z3 " +
+            "aqui e Z4 no Strava.",
+          "Por baixo das barras há sempre uma linha a dizer qual das duas estás a ver. Quando " +
+            "diz que são do Strava é por um de dois motivos: ou falta a tua FC máxima no perfil, " +
+            "e sem ela não há zonas tuas para desenhar, ou aquela atividade não trouxe os " +
+            "batimentos segundo a segundo — entrada manual, ou passadeira sem banda no peito.",
+          "As corridas anteriores a esta mudança só passam às tuas zonas depois de uma " +
+            "sincronização. As do último mês entram sozinhas na primeira que fizeres.",
+        ],
+        ver: ["zonas-o-que-sao", "analise-do-treino"],
       },
       {
         id: "zonas-repouso",
@@ -359,8 +381,14 @@ export const AJUDA: Seccao[] = [
           "Com o Garmin ligado, a aplicação lê a tua frequência em repouso sozinha, uma vez " +
             "por semana, a partir da mediana dos últimos 30 dias. Não tens de a estimar.",
           "A página avisa-te quando as zonas estão a ser calculadas sem ela.",
+          "Quando as tuas zonas mudam — porque mediste a frequência em repouso, ou corrigiste " +
+            "a máxima — o tempo por zona das corridas antigas muda com elas, porque é recontado " +
+            "a partir dos batimentos. Já os treinos que o plano escreveu antes disso ficam com " +
+            "os batimentos que tinham no dia em que foram escritos; as semanas que ainda não " +
+            "foram detalhadas é que saem com as zonas novas. Se um treino já escrito te pedir " +
+            "batimentos que não batem com a página das **Zonas**, é a página que está certa.",
         ],
-        ver: ["ligacoes-tres"],
+        ver: ["ligacoes-tres", "zonas-strava"],
       },
       {
         id: "forma-fadiga",

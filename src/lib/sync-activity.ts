@@ -9,6 +9,7 @@ import {
   formatPaceFromSpeed,
   decodePolyline,
 } from "@/lib/strava";
+import { histogramaDeStreams } from "@/lib/activity-zones";
 
 export async function syncStravaActivity(
   stravaActivityId: string,
@@ -43,7 +44,12 @@ export async function syncStravaActivity(
       })) as unknown as Prisma.InputJsonValue)
     : Prisma.JsonNull;
 
-  // HR zones from Strava zones endpoint (time in seconds per zone)
+  // HR zones from Strava zones endpoint (time in seconds per zone).
+  //
+  // Kept, but no longer what the screens read: these buckets are drawn against
+  // the maximum the athlete configured in Strava, and the plan is written in
+  // the zones this app computes. They stay as the fallback for activities with
+  // no heart-rate stream, and are shown as Strava's own — see activity-zones.
   let hrZones: Prisma.InputJsonValue | typeof Prisma.JsonNull = Prisma.JsonNull;
   const bucketSource = zonesData && ((zonesData as any).distribution_buckets ?? (zonesData as any).heart_rate?.distribution_buckets);
   if (bucketSource) {
@@ -55,6 +61,16 @@ export async function syncStravaActivity(
       z5: bucketSource[4]?.time ?? 0,
     };
   }
+
+  // The per-second heart rate, kept as seconds-per-beat. The stream was already
+  // being fetched for the GPS track; this is what lets every screen count time
+  // in zone against the athlete's own zones instead of Strava's.
+  const histograma = histogramaDeStreams(
+    streams.heartrate?.data as Array<number | null> | undefined,
+    streams.time?.data as Array<number | null> | undefined
+  );
+  const hrHistogram: Prisma.InputJsonValue | typeof Prisma.JsonNull =
+    histograma ? (histograma as unknown as Prisma.InputJsonValue) : Prisma.JsonNull;
 
   // Average cadence from streams if not in activity summary
   const avgCadence = (detailed as any).average_cadence
@@ -86,6 +102,7 @@ export async function syncStravaActivity(
       trainingLoad: detailed.suffer_score ?? null,
       perceivedExertion: (detailed as any).perceived_exertion ?? null,
       hrZones,
+      hrHistogram,
       gpsTrack,
       splits,
       rawData: detailed as unknown as Prisma.InputJsonValue,
@@ -103,6 +120,12 @@ export async function syncStravaActivity(
       calories: detailed.calories ?? null,
       perceivedExertion: (detailed as any).perceived_exertion ?? null,
       hrZones,
+      // Só quando há mesmo um histograma para escrever. A sincronização manual
+      // reimporta os últimos 28 dias a cada carregada, e o endpoint dos streams
+      // devolve {} em qualquer resposta que não seja 200 — um limite de pedidos
+      // da Strava apagaria o histograma das atividades todas e mandava os ecrãs
+      // de volta para os baldes da Strava.
+      ...(histograma ? { hrHistogram } : {}),
       gpsTrack,
       splits,
     },

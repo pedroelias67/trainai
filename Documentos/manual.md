@@ -98,6 +98,8 @@ E logo abaixo dos números aparece a **análise do treino**: o treinador lê o q
 
 A análise julga sempre pelas **tuas** zonas de frequência cardíaca, as que a aplicação calcula a partir da tua máxima e da tua frequência em repouso — as mesmas que vês na página das Zonas. Não usa as zonas que tiveres configuradas no Strava, que podem ser outras.
 
+E agora o resto da aplicação faz o mesmo. As barras de zonas desta página, as da página da atividade e as do Início são contadas contra as tuas fronteiras, batimento a batimento, e não contra os totais que o Strava calcula com a máxima que lá estiver configurada. As duas contas podiam discordar por uma zona inteira: um longo a 143 de média, que pelas tuas zonas é Z3 de uma ponta à outra, aparecia aqui com 43 minutos em Z4 porque era assim que o Strava o tinha arrumado. Por baixo das barras há uma linha a dizer que foram medidas pelas tuas zonas — e, nos casos em que não dá, a dizer que são do Strava e porquê: ou falta a tua FC máxima no perfil, ou aquela atividade não trouxe os batimentos segundo a segundo (entrada manual, passadeira sem banda). As que chegaram antes desta mudança só passam às tuas zonas depois de uma sincronização: as do último mês entram sozinhas na primeira que fizeres.
+
 Se um treino não tiver análise, foi por uma de três razões: foi feito antes desta funcionalidade existir, não ficou ligado a nenhuma sessão do plano, ou a escrita falhou nesse dia. A análise de domingo apanha-o à mesma.
 
 ### Calendário
@@ -125,6 +127,10 @@ Cinco faixas, da mais leve à mais dura, em batimentos e em ritmo.
 Quase todo o treino acontece nas duas primeiras. Correr devagar a sério é o que permite correr depressa nos dias em que é para correr depressa — e a Z2 é onde deve estar 80% do volume.
 
 O cabeçalho diz-te como foram calculadas. Com a frequência em repouso conhecida usa-se o **método Karvonen**, que é mais fiel; sem ela, só a máxima, e as zonas saem bastante mais baixas do que deviam. A aplicação avisa quando é esse o caso, e com o Garmin ligado lê a frequência em repouso sozinha, uma vez por semana.
+
+Estas são as zonas de toda a aplicação: é nelas que os treinos são escritos, é nelas que o treinador julga cada sessão, e é nelas que o tempo por zona das tuas corridas é contado. Os batimentos que uma sessão te pede saem desta tabela, não de uma regra geral — com uma máxima de 177 e um repouso de 56, a Z2 que o plano te pede é 129–141, a mesma que lês aqui.
+
+No dia em que medires a tua frequência em repouso, as fronteiras mudam todas de sítio. O tempo por zona das corridas antigas muda com elas, porque é recontado a partir dos batimentos e não guardado já somado; os treinos que o plano já tinha escrito ficam com os batimentos desse dia, e são as semanas por detalhar que saem com as zonas novas. Se um treino já escrito discordar desta página, é esta página que está certa.
 
 ### Fitness
 
@@ -188,7 +194,7 @@ Esta parte é a mesma que está na **Ajuda** dentro da aplicação (*Mais → Aj
 [O que é isto, em duas linhas?](#o-que-e) · [Por que ordem devo fazer as coisas?](#ordem-das-coisas) · [Como ligo o Strava?](#ligar-strava)
 
 **O treino de cada dia**  
-[O que é o Início?](#pagina-inicial) · [A sessão diz-me um ritmo. Tenho de o cumprir à risca?](#sessao-ritmos) · [Falhei um treino. E agora?](#falhei-treino) · [Posso trocar os dias dos treinos?](#trocar-dias) · [O que é o relatório semanal?](#relatorio-semanal) · [O que acontece à segunda-feira?](#segunda-feira)
+[O que é o Início?](#pagina-inicial) · [A sessão diz-me um ritmo. Tenho de o cumprir à risca?](#sessao-ritmos) · [Falhei um treino. E agora?](#falhei-treino) · [Posso trocar os dias dos treinos?](#trocar-dias) · [Quem comenta cada treino que faço?](#analise-do-treino) · [O que é o relatório semanal?](#relatorio-semanal) · [O que acontece à segunda-feira?](#segunda-feira)
 
 **As provas e o plano**  
 [Como crio uma prova?](#criar-prova) · [O que querem dizer o A, o B e o C?](#graus-abc) · [Quero uma prova B no meio do plano. Por que ordem faço isso?](#varias-provas) · [O objetivo que ponho na prova serve para alguma coisa?](#objetivo-prova) · [Como gero o plano?](#gerar-plano) · [Gerei um plano novo e ele não aparece como ativo.](#plano-nao-aparece) · [Lesionei-me. Tenho de abandonar o plano?](#suspender-plano) · [Há alguma ajuda para o dia da prova?](#estrategia-prova)
@@ -197,7 +203,7 @@ Esta parte é a mesma que está na **Ajuda** dentro da aplicação (*Mais → Aj
 [Strava, Intervals.icu, Garmin — para que serve cada um?](#ligacoes-tres) · [Porquê o Intervals.icu e não o Garmin diretamente?](#intervals-para-que) · [Os treinos não aparecem no meu relógio.](#treinos-nao-chegam) · [Os meus treinos deixaram de aparecer na aplicação.](#strava-parou)
 
 **Os números**  
-[O que são as zonas?](#zonas-o-que-sao) · [As minhas zonas parecem erradas.](#zonas-repouso) · [O que é a Forma e a Fadiga na página Fitness?](#forma-fadiga) · [A previsão para a minha prova está disparatada.](#previsao-prova) · [Porque é que em trilho não me aparece ritmo?](#trail-ritmo)
+[O que são as zonas?](#zonas-o-que-sao) · [O tempo por zona não bate certo com o do Strava.](#zonas-strava) · [As minhas zonas parecem erradas.](#zonas-repouso) · [O que é a Forma e a Fadiga na página Fitness?](#forma-fadiga) · [A previsão para a minha prova está disparatada.](#previsao-prova) · [Porque é que em trilho não me aparece ritmo?](#trail-ritmo)
 
 **Quando algo não bate certo**  
 [Não encontro uma página que sei que existe.](#onde-esta-tudo) · [Posso usar isto no telemóvel como uma app?](#telemovel) · [O Chat IA sabe do meu treino?](#chat) · [Como apago a minha conta e os meus dados?](#apagar-conta)
@@ -286,6 +292,20 @@ Podes, no **Calendário** — arrastas a sessão para outro dia.
 
 Há um cuidado que vale a pena: dois treinos duros seguidos custam mais do que a soma dos dois. Se trocares o longo de domingo para sábado e tinhas intervalos no sábado, passaste a ter o fim-de-semana todo pesado.
 
+<a id="analise-do-treino"></a>
+
+#### Quem comenta cada treino que faço?
+
+Assim que a corrida chega do Strava, o treinador compara-a com o que estava pedido e escreve umas linhas sobre **essa** sessão: se cumpriste, onde te desviaste e o que fazer no treino seguinte. Aparece na página da sessão, logo abaixo dos números, em **Análise do treino**.
+
+Não confundas com a **nota do treinador**, mais abaixo na mesma página: essa é a dica escrita *antes* de correres, sobre o erro mais comum naquele tipo de sessão.
+
+A análise usa as zonas de frequência cardíaca que a aplicação calcula para ti, as mesmas da página das Zonas — não as que tiveres configuradas no Strava, que podem ser diferentes. As barras de zonas que vês nos ecrãs são contadas da mesma maneira, por isso o que lês nos números é o mesmo que o treinador leu.
+
+Se um treino não tiver análise, ou é anterior a esta funcionalidade, ou não ficou ligado a nenhuma sessão do plano. A análise de domingo apanha-o à mesma.
+
+*Ver também: [O que é o relatório semanal?](#relatorio-semanal)*
+
 <a id="relatorio-semanal"></a>
 
 #### O que é o relatório semanal?
@@ -294,7 +314,9 @@ Ao domingo à noite a aplicação compara o que estava planeado com o que corres
 
 É também nesse momento que a semana seguinte é ajustada: se cumpriste tudo com folga, sobe; se foi à rasca, alivia.
 
-*Ver também: [O que acontece à segunda-feira?](#segunda-feira)*
+É diferente da **análise do treino**, que é escrita treino a treino, à medida que cada corrida chega. Esta olha para a semana inteira e é a que muda o plano.
+
+*Ver também: [O que acontece à segunda-feira?](#segunda-feira) · [Quem comenta cada treino que faço?](#analise-do-treino)*
 
 <a id="segunda-feira"></a>
 
@@ -452,9 +474,21 @@ Se passares mais de uma semana sem nada registado e tiveres um plano a correr, t
 
 Cinco faixas de frequência cardíaca, da mais leve à mais dura. Quase todo o treino acontece nas duas primeiras — correr devagar a sério é o que permite correr depressa nos dias em que é para correr depressa.
 
-A página **Zonas** mostra-te as tuas, com os batimentos e o ritmo de cada uma.
+A página **Zonas** mostra-te as tuas, com os batimentos e o ritmo de cada uma. São estas as zonas de toda a aplicação: é nelas que os treinos te são pedidos, é nelas que o treinador julga cada sessão, e é nelas que se conta o tempo por zona das tuas corridas.
 
-*Ver também: [As minhas zonas parecem erradas.](#zonas-repouso) · [A sessão diz-me um ritmo. Tenho de o cumprir à risca?](#sessao-ritmos)*
+*Ver também: [As minhas zonas parecem erradas.](#zonas-repouso) · [O tempo por zona não bate certo com o do Strava.](#zonas-strava) · [A sessão diz-me um ritmo. Tenho de o cumprir à risca?](#sessao-ritmos)*
+
+<a id="zonas-strava"></a>
+
+#### O tempo por zona não bate certo com o do Strava.
+
+Não tem de bater: são duas contas diferentes. O Strava mede contra a frequência máxima que tiveres configurado **lá**; esta aplicação mede contra as tuas zonas, as da página **Zonas**, que são as mesmas em que os treinos te são pedidos. A diferença chega a ser de uma zona inteira — um longo a 143 de média pode ser Z3 aqui e Z4 no Strava.
+
+Por baixo das barras há sempre uma linha a dizer qual das duas estás a ver. Quando diz que são do Strava é por um de dois motivos: ou falta a tua FC máxima no perfil, e sem ela não há zonas tuas para desenhar, ou aquela atividade não trouxe os batimentos segundo a segundo — entrada manual, ou passadeira sem banda no peito.
+
+As corridas anteriores a esta mudança só passam às tuas zonas depois de uma sincronização. As do último mês entram sozinhas na primeira que fizeres.
+
+*Ver também: [O que são as zonas?](#zonas-o-que-sao) · [Quem comenta cada treino que faço?](#analise-do-treino)*
 
 <a id="zonas-repouso"></a>
 
@@ -466,7 +500,9 @@ Com o Garmin ligado, a aplicação lê a tua frequência em repouso sozinha, uma
 
 A página avisa-te quando as zonas estão a ser calculadas sem ela.
 
-*Ver também: [Strava, Intervals.icu, Garmin — para que serve cada um?](#ligacoes-tres)*
+Quando as tuas zonas mudam — porque mediste a frequência em repouso, ou corrigiste a máxima — o tempo por zona das corridas antigas muda com elas, porque é recontado a partir dos batimentos. Já os treinos que o plano escreveu antes disso ficam com os batimentos que tinham no dia em que foram escritos; as semanas que ainda não foram detalhadas é que saem com as zonas novas. Se um treino já escrito te pedir batimentos que não batem com a página das **Zonas**, é a página que está certa.
+
+*Ver também: [Strava, Intervals.icu, Garmin — para que serve cada um?](#ligacoes-tres) · [O tempo por zona não bate certo com o do Strava.](#zonas-strava)*
 
 <a id="forma-fadiga"></a>
 

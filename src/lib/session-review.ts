@@ -13,7 +13,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { claude, CLAUDE_MODEL } from "@/lib/claude";
-import { calculateHRZones } from "@/lib/training-zones";
+import { hrZonesForPrompt } from "@/lib/training-zones";
 import {
   formatReviewedSession,
   reviewWeek,
@@ -26,21 +26,13 @@ import {
 } from "@/lib/week-review";
 
 /**
- * The athlete's own zones, written out for the model.
+ * The athlete's own zones, written out for the model — see hrZonesForPrompt.
  *
- * Deliberately NOT the hrZones stored on the activity. Those buckets come from
- * Strava and are drawn against whatever maximum the athlete set up there, while
- * the plan is written against the zones this app computes by Karvonen from
- * maxHR and restingHR. The two disagree: a run averaging 143 bpm is filed by
- * Strava as 70% in Z4 and is, by this app's own zones, Z3 throughout. Judging a
- * session asked for in one set of zones against the numbers of another is how
- * an athlete gets told off for a run he did not run.
+ * Re-exported under this name because the prompt that writes the sessions needs
+ * the very same sentence, and claude.ts cannot import from here: this module
+ * imports the client from it.
  */
-export function zonesForPrompt(maxHR: number | null, restingHR: number | null): string | null {
-  if (!maxHR) return null;
-  const zonas = calculateHRZones(maxHR, restingHR ?? undefined);
-  return zonas.map(z => `${z.name}: ${z.low}–${z.high} bpm`).join(" · ");
-}
+export { hrZonesForPrompt as zonesForPrompt };
 
 export function sessionAnalysisPrompt(params: {
   athleteName: string;
@@ -172,7 +164,7 @@ export async function analyseSession(sessionId: string): Promise<Resultado> {
     totalWeeks: session.week.plan.totalWeeks,
     eventName: session.week.plan.event.name,
     session: revista,
-    zones: zonesForPrompt(atleta.maxHR, atleta.restingHR),
+    zones: hrZonesForPrompt(atleta.maxHR, atleta.restingHR),
     avgHR: atividade.avgHR,
     maxHR: atividade.maxHR,
   });

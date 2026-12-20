@@ -320,7 +320,16 @@ model Activity {
   perceivedExertion Float? // RPE do Strava (1-10)
   aerobicEffect     Float?
   anaerobicEffect   Float?
+  /// Os baldes de zonas como a Strava os manda, contra a máxima configurada
+  /// LÁ. Não são as zonas desta app: ver hrHistogram, que é o que os ecrãs
+  /// preferem. Ficam guardados para as atividades que não têm histograma.
   hrZones           Json?
+  /// Segundos passados em cada batimento: { "143": 58, "144": 31, ... }.
+  /// Daqui sai o tempo por zona nas zonas deste atleta, calculadas por
+  /// Karvonen — as mesmas do plano e da página das Zonas. Guardado em vez do
+  /// tempo já somado por zona porque as fronteiras mudam quando o atleta mede
+  /// a frequência em repouso, e um histograma volta a cortar-se, um total não.
+  hrHistogram       Json?
   gpsTrack          Json? // array de {lat, lng, ele, hr, pace} por ponto
   splits            Json? // splits por km
   rawData           Json?

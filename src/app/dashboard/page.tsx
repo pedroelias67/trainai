@@ -41,7 +41,7 @@ async function getDashboardData(userId: string) {
           distance: true, duration: true, avgPace: true,
           avgHR: true, maxHR: true, calories: true,
           elevationGain: true, aerobicEffect: true, trainingLoad: true,
-          gpsTrack: true, hrZones: true, splits: true,
+          gpsTrack: true, hrZones: true, hrHistogram: true, splits: true,
         },
       },
     },
@@ -321,10 +321,17 @@ export default async function DashboardPage() {
               <WellnessCheckin />
 
               {/* Recent activities feed */}
-              <RecentActivitiesFeed activities={athlete.activities.map((a) => ({
-                ...a,
-                date: a.date.toISOString(),
-              }))} />
+              {/* A máxima e a FC de repouso vão com o feed: é com elas que o
+                  tempo por zona é contado, nas zonas deste atleta e não nas
+                  que ele tiver configuradas na Strava. */}
+              <RecentActivitiesFeed
+                activities={athlete.activities.map((a) => ({
+                  ...a,
+                  date: a.date.toISOString(),
+                }))}
+                maxHR={athlete.maxHR}
+                restingHR={athlete.restingHR}
+              />
 
               {/* A forecast that moves month to month is context, not news.
                   It was sitting above what the athlete ran yesterday. */}

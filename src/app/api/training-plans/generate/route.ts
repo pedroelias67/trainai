@@ -67,6 +67,10 @@ export async function POST(req: NextRequest) {
       fitnessLevel: athlete.fitnessLevel,
       weeklyHours: athlete.weeklyHours ?? 8,
       maxHR: athlete.maxHR ?? undefined,
+      // Vai junto com a máxima, sempre: sem ela as zonas que o plano escreve
+      // saem de uma percentagem simples da máxima e ficam quase uma zona abaixo
+      // das que o atleta vê na página das Zonas.
+      restingHR: athlete.restingHR ?? undefined,
       ltPace: athlete.ltPace ?? undefined,
     };
     const eventContext = {
