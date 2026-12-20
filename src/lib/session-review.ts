@@ -12,7 +12,7 @@
 // learned the hard way, rather than growing a second opinion of the same facts.
 
 import { prisma } from "@/lib/prisma";
-import { claude, CLAUDE_MODEL } from "@/lib/claude";
+import { pedeTexto } from "@/lib/claude";
 import { hrZonesForPrompt } from "@/lib/training-zones";
 import {
   formatReviewedSession,
@@ -169,17 +169,15 @@ export async function analyseSession(sessionId: string): Promise<Resultado> {
     maxHR: atividade.maxHR,
   });
 
-  const message = await claude.messages.create({
-    model: CLAUDE_MODEL,
-    // A note, not a report. Four sentences of Portuguese fit well inside this,
-    // and the cap is what keeps it a note when the model feels expansive.
-    max_tokens: 600,
-    messages: [{ role: "user", content: prompt }],
-  });
-
-  const content = message.content[0];
-  if (content.type !== "text") return { written: false, reason: "resposta inesperada" };
-  const nota = content.text.trim();
+  // Through the shared helper, which refuses a response that hit the cap.
+  //
+  // Here that matters more than where it was found, not less. The callers that
+  // parse JSON at least break loudly when the model stops mid-word. This one
+  // parses nothing: a note cut off at "no próximo longo, começa mais" would be
+  // stored exactly like that and shown to the athlete as the coach's reading of
+  // his run. Four sentences sit well inside 600 tokens, so this should never
+  // fire — and that is the reason to let it throw rather than save the stump.
+  const nota = (await pedeTexto(prompt, 600, "nota do treinador sobre uma sessão")).trim();
   if (!nota) return { written: false, reason: "resposta vazia" };
 
   await prisma.trainingSession.update({

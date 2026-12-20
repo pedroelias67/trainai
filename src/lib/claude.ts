@@ -27,7 +27,7 @@ export const CLAUDE_MODEL = "claude-sonnet-4-6";
  * `para` names the call in the message, because by the time anyone reads it
  * they are looking at a stack trace from a cron job at seven in the evening.
  */
-async function pedeTexto(prompt: string, maxTokens: number, para: string): Promise<string> {
+export async function pedeTexto(prompt: string, maxTokens: number, para: string): Promise<string> {
   const message = await claude.messages.create({
     model: CLAUDE_MODEL,
     max_tokens: maxTokens,

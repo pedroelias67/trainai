@@ -66,6 +66,19 @@ describe("o limite dos ajustes às sessões", () => {
   });
 });
 
+describe("a nota do treinador sobre uma sessão", () => {
+  it("não é guardada a meio da frase quando bate no limite", async () => {
+    // Esta chamada não interpreta JSON nenhum, por isso uma resposta cortada
+    // não dava erro: era guardada tal e qual e mostrada ao atleta como a
+    // leitura que o treinador fez da corrida dele. Melhor nota nenhuma.
+    const { pedeTexto } = await import("@/lib/claude");
+    criar.mockResolvedValue(resposta("No próximo longo, começa mais", "max_tokens"));
+
+    await expect(pedeTexto("p", 600, "nota do treinador sobre uma sessão"))
+      .rejects.toThrow(/cortada ao atingir o limite de 600 tokens/);
+  });
+});
+
 describe("uma resposta inteira mas malformada", () => {
   it("é reportada como JSON inválido, e diz de que chamada veio", async () => {
     const { suggestSessionAdaptations } = await import("@/lib/claude");
