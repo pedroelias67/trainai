@@ -164,6 +164,8 @@ No dia da prova, o plano antigo fecha-se e podes gerar o próximo. A prova corri
 
 **As zonas parecem baixas de mais.** Falta a frequência cardíaca em repouso. Com o Garmin ligado, a aplicação lê-a sozinha uma vez por semana. A página das Zonas avisa quando está a calcular sem ela.
 
+**O tempo por zona não bate certo com o do Strava.** Não tem de bater: são duas réguas. O Strava conta contra a máxima que tiveres configurada lá, e esta aplicação conta contra as tuas zonas, as da página das Zonas — as mesmas em que os treinos te são pedidos. Por isso o mesmo longo pode ser Z3 aqui e Z4 no Strava. Por baixo das barras há sempre uma linha a dizer qual das duas estás a ver.
+
 **Os treinos não chegam ao relógio.** A faixa no topo do Início diz qual é o problema — falta ligar o Intervals.icu, ou falta autorizar o relógio a receber treinos, ou falta o limiar configurado. Cada um tem uma solução diferente, por isso vale a pena ler.
 
 **Os meus treinos deixaram de aparecer.** É a falha mais silenciosa que isto tem: nada dá erro, a lista é que pára de crescer. A aplicação avisa-te com uma faixa quando a ligação ao Strava cai ou falha.

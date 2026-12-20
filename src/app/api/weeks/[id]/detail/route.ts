@@ -41,6 +41,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       fitnessLevel: athlete.fitnessLevel,
       weeklyHours: athlete.weeklyHours ?? 8,
       maxHR: athlete.maxHR ?? undefined,
+      // Sem a FC de repouso as zonas do plano saem de uma percentagem simples
+      // da máxima — outras que não as da página das Zonas.
+      restingHR: athlete.restingHR ?? undefined,
       ltPace: athlete.ltPace ?? undefined,
     },
     event: {

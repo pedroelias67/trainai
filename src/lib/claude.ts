@@ -4,6 +4,7 @@ import { describeRace, raceGuidance } from "./race-distances";
 import { recentTrainingGuidance, type RecentTraining } from "./recent-training";
 import { secondaryRaceGuidance, upcomingRaceGuidance, type SecondaryRace } from "./secondary-races";
 import { thresholdGuidance, type ThresholdPace } from "./threshold-pace";
+import { hrZonesForPrompt } from "./training-zones";
 import { dayWithWeekday, formatWeekReview, type WeekReview } from "./week-review";
 
 export const claude = new Anthropic({
@@ -338,6 +339,32 @@ export interface SessionDetail {
 }
 
 /**
+ * The zone boundaries the sessions are written against.
+ *
+ * These have to be the athlete's own zones — Karvonen, from the maximum and the
+ * resting rate on the profile — because they are the ones on the Zones page,
+ * the ones the coach's note judges each run by, and now the ones the screens
+ * count time in zone against. For a while they were none of those: this line
+ * wrote out a flat 60–70% of maximum and ignored the resting rate altogether,
+ * so an athlete with a maximum of 177 and a resting rate of 56 was asked for Z2
+ * at 106–124 bpm by his plan and told by his Zones page that Z2 was 129–141. He
+ * would have run the whole base phase a zone too easy and have been right by
+ * one screen and wrong by the other the entire time.
+ *
+ * Exported so the test can read it without paying for a model call.
+ */
+export function sessionZonesLine(athlete: { maxHR?: number; restingHR?: number }): string {
+  const zonas = hrZonesForPrompt(athlete.maxHR ?? null, athlete.restingHR ?? null);
+  if (!zonas) return "Sem FC máxima conhecida: usa esforço percebido (RPE 1-10) como referência.";
+  return [
+    `Zonas de FC deste atleta (FC máx ${athlete.maxHR}${athlete.restingHR ? `, FC repouso ${athlete.restingHR}` : ""}):`,
+    zonas,
+    "Usa ESTAS zonas quando escreveres batimentos. São as que o atleta vê na aplicação e aquelas",
+    "por que o treino lhe vai ser avaliado. Não uses outra definição nem inventes limites.",
+  ].join("\n");
+}
+
+/**
  * Fills in the prose for a batch of sessions, normally one week at a time —
  * about 7 seconds per session, so a week lands in well under a minute.
  */
@@ -350,9 +377,7 @@ export async function detailSessions(params: {
     plannedDistance: number | null; plannedDuration: number | null; plannedPace: string | null;
   }>;
 }): Promise<SessionDetail[]> {
-  const zonas = params.athlete.maxHR
-    ? `Zonas de FC (FC máx ${params.athlete.maxHR}): Z1 <${Math.round(params.athlete.maxHR * 0.6)}, Z2 ${Math.round(params.athlete.maxHR * 0.6)}-${Math.round(params.athlete.maxHR * 0.7)}, Z3 ${Math.round(params.athlete.maxHR * 0.7)}-${Math.round(params.athlete.maxHR * 0.8)}, Z4 ${Math.round(params.athlete.maxHR * 0.8)}-${Math.round(params.athlete.maxHR * 0.9)}, Z5 >${Math.round(params.athlete.maxHR * 0.9)} bpm.`
-    : "Sem FC máxima conhecida: usa esforço percebido (RPE 1-10) como referência.";
+  const zonas = sessionZonesLine(params.athlete);
 
   // The watch guides towards whatever a step targets, and a heart-rate target
   // leaves the pace to the lap summary — after the step is over. Giving the

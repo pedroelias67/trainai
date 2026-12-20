@@ -18,6 +18,30 @@ export function calculateHRZones(maxHR: number, restingHR?: number) {
   ];
 }
 
+/**
+ * The athlete's own zones, written out for a model.
+ *
+ * Deliberately NOT the hrZones stored on the activity. Those buckets come from
+ * Strava and are drawn against whatever maximum the athlete set up there, while
+ * the plan is written against the zones this app computes by Karvonen from
+ * maxHR and restingHR. The two disagree: a run averaging 143 bpm is filed by
+ * Strava as 70% in Z4 and is, by this app's own zones, Z3 throughout. Judging a
+ * session asked for in one set of zones against the numbers of another is how
+ * an athlete gets told off for a run he did not run.
+ *
+ * It lives here, rather than beside either of the prompts that use it, because
+ * there were briefly three definitions of a zone in this codebase: these, the
+ * ones the screens drew from Strava's buckets, and a flat 60–70% of maximum
+ * that went into the prompt which writes the sessions. The plan asked for Z2 at
+ * 106–124 bpm and the same athlete's Zones page said 129–141. Every prompt that
+ * needs zone boundaries in bpm calls this.
+ */
+export function hrZonesForPrompt(maxHR: number | null, restingHR: number | null): string | null {
+  if (!maxHR) return null;
+  const zonas = calculateHRZones(maxHR, restingHR ?? undefined);
+  return zonas.map(z => `${z.name}: ${z.low}–${z.high} bpm`).join(" · ");
+}
+
 // Power zones based on FTP (Functional Threshold Power in watts)
 export function calculatePowerZones(ftp: number) {
   return [

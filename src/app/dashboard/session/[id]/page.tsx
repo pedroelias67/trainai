@@ -16,6 +16,8 @@ import { ShoeSelector } from "@/components/dashboard/ShoeSelector";
 import ActivityShareCard from "@/components/dashboard/ActivityShareCard";
 import { trimTrackEnds } from "@/lib/share-privacy";
 import { formatClock } from "@/lib/format";
+import { zonasDaAtividade } from "@/lib/activity-zones";
+import { ZoneBasisNote } from "@/components/dashboard/ZoneBasisNote";
 
 const sessionTypeColors: Record<string, string> = {
   EASY: "bg-green-500/10 text-green-400 border-green-500/20",
@@ -71,15 +73,21 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
   // athlete had to scroll past advice he no longer needed — and then click
   // through to another page to see what he had actually done.
   const feito = session.activity;
-  const zonasReais = (feito?.hrZones ?? null) as Record<string, number> | null;
+  // Medidas contra as zonas deste atleta, não contra as da Strava: é nas
+  // nossas que o treino foi pedido. Ver src/lib/activity-zones.ts.
+  const zonasReais = feito
+    ? zonasDaAtividade({
+        hrHistogram: feito.hrHistogram,
+        hrZones: feito.hrZones,
+        maxHR: athlete.maxHR,
+        restingHR: athlete.restingHR,
+      })
+    : null;
   // A consulta já trazia isto; faltava mostrá-lo. Eram a razão do segundo
   // clique: o mapa e os parciais viviam noutra página.
   const percurso = (feito?.gpsTrack ?? null) as
     Array<{ lat: number; lng: number; ele?: number; hr?: number; pace?: number }> | null;
   const parciais = (feito?.splits ?? null) as Array<{ km: number; pace: string; hr: number }> | null;
-  const segundosEmZonas = zonasReais
-    ? Object.values(zonasReais).reduce((a, b) => a + (b ?? 0), 0)
-    : 0;
 
   // "5:51/km" as a headline number is too wide for a third of a phone screen —
   // it broke after the "k" and left an "m" on its own line. The unit belongs in
@@ -228,30 +236,28 @@ export default async function SessionDetailPage({ params }: { params: Promise<{ 
               </div>
             )}
 
-            {/* The zones actually spent, not the ones asked for. Stored as
-                seconds per zone, so they are turned into shares here. */}
-            {zonasReais && segundosEmZonas > 0 && (
+            {/* The zones actually spent, not the ones asked for — and counted
+                against this athlete's own zones, which is what the session was
+                written in. The footnote says which. */}
+            {zonasReais && (
               <div className="mt-5 pt-5 border-t border-[var(--border)]">
                 <h3 className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-3">
                   Zonas de frequência cardíaca
                 </h3>
                 <div className="space-y-3">
-                  {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
-                    const segundos = zonasReais[z] ?? 0;
-                    const pct = Math.round((segundos / segundosEmZonas) * 100);
-                    return (
-                      <div key={z} className="flex items-center gap-3">
-                        <span className="text-xs font-medium text-[var(--text-muted)] w-6">Z{i + 1}</span>
-                        <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-2.5">
-                          <div className={`h-2.5 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
-                        </div>
-                        <span className="text-sm font-medium text-[var(--text-secondary)] w-24 text-right whitespace-nowrap">
-                          {pct}% · {Math.round(segundos / 60)}min
-                        </span>
+                  {zonasReais.zonas.map((zona, i) => (
+                    <div key={zona.chave} className="flex items-center gap-3">
+                      <span className="text-xs font-medium text-[var(--text-muted)] w-6">Z{i + 1}</span>
+                      <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-2.5">
+                        <div className={`h-2.5 rounded-full ${zoneColors[i]}`} style={{ width: `${zona.pct}%` }} />
                       </div>
-                    );
-                  })}
+                      <span className="text-sm font-medium text-[var(--text-secondary)] w-24 text-right whitespace-nowrap">
+                        {zona.pct}% · {Math.round(zona.segundos / 60)}min
+                      </span>
+                    </div>
+                  ))}
                 </div>
+                <ZoneBasisNote zonas={zonasReais} />
               </div>
             )}
 

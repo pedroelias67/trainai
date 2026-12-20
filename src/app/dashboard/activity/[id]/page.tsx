@@ -10,6 +10,8 @@ import { getSessionUserId } from "@/lib/session";
 import { trimTrackEnds } from "@/lib/share-privacy";
 import { formatClock } from "@/lib/format";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { zonasDaAtividade } from "@/lib/activity-zones";
+import { ZoneBasisNote } from "@/components/dashboard/ZoneBasisNote";
 
 const sportLabels: Record<string, string> = {
   RUNNING: "Corrida", CYCLING: "Ciclismo", SWIMMING: "Natação",
@@ -44,7 +46,14 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
 
   if (!activity || activity.athleteId !== athlete.id) notFound();
 
-  const hrZones = activity.hrZones as Record<string, number> | null;
+  // Contado nas zonas deste atleta, as do plano — não nos baldes que a Strava
+  // desenha contra a máxima configurada lá. Ver src/lib/activity-zones.ts.
+  const hrZones = zonasDaAtividade({
+    hrHistogram: activity.hrHistogram,
+    hrZones: activity.hrZones,
+    maxHR: athlete.maxHR,
+    restingHR: athlete.restingHR,
+  });
   const splits = activity.splits as Array<{ km: number; pace: string; hr: number }> | null;
   const gpsTrack = activity.gpsTrack as Array<{ lat: number; lng: number; ele?: number; hr?: number; pace?: number }> | null;
 
@@ -118,24 +127,19 @@ export default async function ActivityDetailPage({ params }: { params: Promise<{
             <div className="card">
               <h2 className="font-semibold text-[var(--text-primary)] mb-4">Tempo por Zona de FC</h2>
               <div className="space-y-3">
-                {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
-                  const seconds = hrZones[z] ?? 0;
-                  const totalSeconds = Object.values(hrZones).reduce((a: number, b) => a + (b as number), 0);
-                  const pct = totalSeconds > 0 ? Math.round((seconds / totalSeconds) * 100) : 0;
-                  const mins = Math.floor(seconds / 60);
-                  return (
-                    <div key={z}>
-                      <div className="flex justify-between text-xs text-[var(--text-muted)] mb-1.5">
-                        <span className="font-medium">Zona {i + 1}</span>
-                        <span>{mins}min ({pct}%)</span>
-                      </div>
-                      <div className="bg-[var(--bg-hover)] rounded-full h-2">
-                        <div className={`h-2 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
-                      </div>
+                {hrZones.zonas.map((zona, i) => (
+                  <div key={zona.chave}>
+                    <div className="flex justify-between text-xs text-[var(--text-muted)] mb-1.5">
+                      <span className="font-medium">Zona {i + 1}</span>
+                      <span>{Math.floor(zona.segundos / 60)}min ({zona.pct}%)</span>
                     </div>
-                  );
-                })}
+                    <div className="bg-[var(--bg-hover)] rounded-full h-2">
+                      <div className={`h-2 rounded-full ${zoneColors[i]}`} style={{ width: `${zona.pct}%` }} />
+                    </div>
+                  </div>
+                ))}
               </div>
+              <ZoneBasisNote zonas={hrZones} />
             </div>
           )}
 

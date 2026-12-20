@@ -5,6 +5,8 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 import dynamic from "next/dynamic";
+import { zonasDaAtividade } from "@/lib/activity-zones";
+import { ZoneBasisNote } from "@/components/dashboard/ZoneBasisNote";
 
 const EnrichedMap = dynamic(() => import("@/components/dashboard/EnrichedMap"), { ssr: false });
 
@@ -24,11 +26,15 @@ interface Activity {
   trainingLoad: number | null;
   gpsTrack: any;
   hrZones: any;
+  hrHistogram: any;
   splits: any;
 }
 
 interface Props {
   activities: Activity[];
+  /** Do perfil: é com estas que o tempo por zona é contado, não com as da Strava. */
+  maxHR: number | null;
+  restingHR: number | null;
 }
 
 const sportLabels: Record<string, string> = {
@@ -49,14 +55,25 @@ function formatDuration(seconds: number) {
   return h > 0 ? `${h}h ${m}min` : `${m}min`;
 }
 
-function FeaturedActivity({ activity }: { activity: Activity }) {
+function FeaturedActivity({
+  activity,
+  maxHR,
+  restingHR,
+}: {
+  activity: Activity;
+  maxHR: number | null;
+  restingHR: number | null;
+}) {
   const gpsTrack = Array.isArray(activity.gpsTrack) && activity.gpsTrack.length > 0 ? activity.gpsTrack : null;
-  const hrZones = activity.hrZones as Record<string, number> | null;
   const splits = Array.isArray(activity.splits) && activity.splits.length > 0 ? activity.splits : null;
 
-  const totalZoneSeconds = hrZones
-    ? Object.values(hrZones).reduce((a: number, b) => a + (b as number), 0)
-    : 0;
+  // Nas zonas deste atleta, as mesmas do plano e da página das Zonas.
+  const hrZones = zonasDaAtividade({
+    hrHistogram: activity.hrHistogram,
+    hrZones: activity.hrZones,
+    maxHR,
+    restingHR,
+  });
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden">
@@ -113,26 +130,26 @@ function FeaturedActivity({ activity }: { activity: Activity }) {
       )}
 
       {/* HR Zones */}
-      {hrZones && totalZoneSeconds > 0 && (
+      {hrZones && (
         <div className="border-t border-[var(--border)] p-5">
           <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-widest mb-3">Zonas de FC</p>
           <div className="space-y-2">
-            {["z1", "z2", "z3", "z4", "z5"].map((z, i) => {
-              const seconds = (hrZones[z] ?? 0) as number;
-              const pct = totalZoneSeconds > 0 ? Math.round((seconds / totalZoneSeconds) * 100) : 0;
-              const mins = Math.floor(seconds / 60);
-              if (pct === 0) return null;
+            {hrZones.zonas.map((zona, i) => {
+              if (zona.pct === 0) return null;
               return (
-                <div key={z} className="flex items-center gap-3">
-                  <span className="text-xs text-[var(--text-muted)] w-12 shrink-0">Z{i + 1} · {mins}m</span>
+                <div key={zona.chave} className="flex items-center gap-3">
+                  <span className="text-xs text-[var(--text-muted)] w-12 shrink-0">
+                    Z{i + 1} · {Math.floor(zona.segundos / 60)}m
+                  </span>
                   <div className="flex-1 bg-[var(--bg-hover)] rounded-full h-1.5">
-                    <div className={`h-1.5 rounded-full ${zoneColors[i]}`} style={{ width: `${pct}%` }} />
+                    <div className={`h-1.5 rounded-full ${zoneColors[i]}`} style={{ width: `${zona.pct}%` }} />
                   </div>
-                  <span className="text-xs text-[var(--text-muted)] w-8 text-right">{pct}%</span>
+                  <span className="text-xs text-[var(--text-muted)] w-8 text-right">{zona.pct}%</span>
                 </div>
               );
             })}
           </div>
+          <ZoneBasisNote zonas={hrZones} />
         </div>
       )}
 
@@ -166,7 +183,7 @@ function FeaturedActivity({ activity }: { activity: Activity }) {
   );
 }
 
-export default function RecentActivitiesFeed({ activities }: Props) {
+export default function RecentActivitiesFeed({ activities, maxHR, restingHR }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   if (activities.length === 0) return null;
@@ -182,7 +199,7 @@ export default function RecentActivitiesFeed({ activities }: Props) {
         </Link>
       </div>
 
-      <FeaturedActivity activity={latest} />
+      <FeaturedActivity activity={latest} maxHR={maxHR} restingHR={restingHR} />
 
       {rest.length > 0 && (
         <div className="card space-y-1">
