@@ -137,7 +137,8 @@ export const AJUDA: Seccao[] = [
             "que fazer no treino seguinte. Aparece na página da sessão, logo abaixo dos números, " +
             "em **Análise do treino**.",
           "Não confundas com a **nota do treinador**, mais abaixo na mesma página: essa é a dica " +
-            "escrita *antes* de correres, sobre o erro mais comum naquele tipo de sessão.",
+            "escrita *antes* de correres, sobre o erro mais comum naquele tipo de sessão — ou, " +
+            "se a sessão tiver sido ajustada na adaptação de domingo, a razão desse ajuste.",
           "A análise usa as zonas de frequência cardíaca que a aplicação calcula para ti, as " +
             "mesmas da página das Zonas — não as que tiveres configuradas no Strava, que podem " +
             "ser diferentes. As barras de zonas que vês nos ecrãs são contadas da mesma " +

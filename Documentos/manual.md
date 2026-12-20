@@ -88,7 +88,7 @@ A seguir, o **esforço percebido** numa escala de 1 a 10 — útil quando não q
 
 A **estrutura** é o treino escrito por extenso: aquecimento, parte principal, arrefecimento, com os ritmos e as zonas de cada parte. É isto que vai para o relógio.
 
-Em baixo, a **nota do treinador** diz-te o erro mais comum nesse tipo de sessão.
+Em baixo, a **nota do treinador** diz-te o erro mais comum nesse tipo de sessão. Se a sessão tiver sido ajustada na adaptação de domingo, é aqui que aparece a razão do ajuste — por exemplo um tecto de frequência cardíaca para aquele treino. Antes, essa razão ficava só no resumo da semana, na página do Plano, longe da sessão a que dizia respeito.
 
 **Depois de correres**, a mesma página passa a ser sobre o que fizeste. Os números passam a ser os reais, com o previsto em letra pequena por baixo, e aparecem as zonas de frequência cardíaca em que estiveste, o **mapa do percurso**, os **parciais por quilómetro** e as sapatilhas que usaste. O que estava planeado não desaparece: fica dobrado mais abaixo, em "O que estava previsto", para consultares se quiseres.
 

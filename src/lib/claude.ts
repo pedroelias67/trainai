@@ -166,15 +166,35 @@ export interface SessionAdjustment {
   reason: string;
 }
 
-export async function suggestSessionAdaptations(params: {
+export type AdaptationRequest = {
   analysis: string;
   nextWeekAdjustments: string;
   wellnessSummary: string;
   sessions: Array<{ id: string; name: string; sessionType: string; plannedDistance: number | null; plannedDuration: number | null; plannedPace: string | null }>;
   /** Races falling in the week being adjusted, which the adjustments must respect. */
   upcomingRaces?: SecondaryRace[];
-}): Promise<SessionAdjustment[]> {
-  const prompt = `Com base na análise semanal e nos dados de bem-estar do atleta, sugere ajustes concretos para as sessões da próxima semana.
+  /**
+   * Whose zones the adjustments are written in.
+   *
+   * This arrived late and the gap was not cosmetic. Without it the model still
+   * wrote heart-rate ceilings — it simply made them up from a flat percentage
+   * of maximum. For an athlete with a maximum of 177 and a resting rate of 56
+   * it capped his easy runs at 125 bpm when his Z2 is 129–141, a ceiling below
+   * the floor of the zone the session asks for, and his recovery run at 106
+   * when his Z1 starts at 116. Following it would have meant walking.
+   */
+  athlete?: { maxHR?: number; restingHR?: number };
+};
+
+/**
+ * The adaptation prompt, built and returned rather than sent.
+ *
+ * Exported pure so the zones can be tested without paying for a model call —
+ * the same shape as sessionAnalysisPrompt in session-review.ts and the reason
+ * plan-zones.test.ts can check the session-writing prompt.
+ */
+export function sessionAdaptationPrompt(params: AdaptationRequest): string {
+  return `Com base na análise semanal e nos dados de bem-estar do atleta, sugere ajustes concretos para as sessões da próxima semana.
 
 ANÁLISE DA SEMANA:
 ${params.analysis}
@@ -185,6 +205,8 @@ ${params.nextWeekAdjustments}
 ESTADO DE BEM-ESTAR DO ATLETA:
 ${params.wellnessSummary}
 
+${sessionZonesLine(params.athlete ?? {})}
+
 SESSÕES DA PRÓXIMA SEMANA:
 ${JSON.stringify(params.sessions, null, 2)}
 
@@ -194,6 +216,10 @@ Para cada sessão, indica o ajuste a fazer. Usa apenas as ações: "reduce_dista
 - Se o atleta está fatigado: reduz volume ou converte para fácil
 - Se correu menos do que planeado: mantém ou aumenta ligeiramente
 - Se está em boa forma: mantém ou aumenta progressivamente (máx +10%)
+
+A justificação que escreveres é mostrada ao atleta na própria sessão, por isso
+escreve-a para ele e não sobre ele: diz o que fazer naquele treino, em duas ou
+três frases. Se indicares batimentos, usa as zonas acima.
 
 Responde em JSON com EXATAMENTE esta estrutura (array):
 [
@@ -207,13 +233,15 @@ Responde em JSON com EXATAMENTE esta estrutura (array):
 ]
 
 Responde APENAS com JSON válido (array), sem markdown.`;
+}
 
+export async function suggestSessionAdaptations(params: AdaptationRequest): Promise<SessionAdjustment[]> {
   // Was 1024, and 1024 was never enough. This returns one object per session,
   // each carrying a written reason, so the length grows with the week: five
   // sessions off a long analysis came back at 4939 characters, around 1400
   // tokens, and the cap cut it mid-word. It failed only for the athletes whose
   // weeks ran long, which is why it looked like bad luck rather than a limit.
-  return pedeJson(prompt, 4000, "ajustes às sessões da semana seguinte");
+  return pedeJson(sessionAdaptationPrompt(params), 4000, "ajustes às sessões da semana seguinte");
 }
 
 // ── Two-phase plan generation ────────────────────────────────────────────────

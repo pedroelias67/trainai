@@ -12,7 +12,8 @@ import { orderByLongestWait } from "@/lib/report-queue";
 import { otherRacesInPlan } from "@/lib/secondary-races";
 import { garminSummaryForAdaptation, syncGarminDays } from "@/lib/garmin-sync";
 import { syncRestingHR } from "@/lib/resting-hr";
-import { estimateThresholdPace, nameForSessionType, paceForSessionType } from "@/lib/threshold-pace";
+import { estimateThresholdPace } from "@/lib/threshold-pace";
+import { updateForAdjustment } from "@/lib/session-adaptation";
 import { sendWeekToWatch } from "@/lib/watch-sync";
 import * as Sentry from "@sentry/nextjs";
 import { startOfWeek, endOfWeek, subDays, startOfDay } from "date-fns";
@@ -272,6 +273,10 @@ export async function GET(req: NextRequest) {
             plannedDistance: s.plannedDistance, plannedDuration: s.plannedDuration, plannedPace: s.plannedPace,
           })),
           upcomingRaces: provas,
+          // Without this the model invents ceilings from a flat percentage of
+          // maximum, and they land below the floor of the zone the session asks
+          // for. Same pair the Zones page and the coach's note are built on.
+          athlete: { maxHR: athlete.maxHR ?? undefined, restingHR: athlete.restingHR ?? undefined },
         });
 
         // What the converted sessions' paces are rewritten against.
@@ -289,35 +294,9 @@ export async function GET(req: NextRequest) {
 
         for (const adj of adjustments) {
           const session = nextWeek.sessions.find(s => s.id === adj.sessionId);
-          if (!session || adj.action === "keep") continue;
-          // Said in the prompt, held to here: a race is the race.
-          if (session.sessionType === "RACE") continue;
-          const update: Record<string, unknown> = {};
-          if (adj.action === "convert_to_easy" || adj.convertToType) {
-            const tipo = adj.convertToType ?? "EASY";
-            update.sessionType = tipo;
-            update.coachTip = adj.reason;
-            // The pace and the name move with the kind. Changing only the type
-            // left an easy run carrying an interval pace and an interval's
-            // name, contradicting the note explaining why it had been eased.
-            update.name = nameForSessionType(tipo) ?? `[Adaptado] ${session.name}`;
-            const ritmo = paceForSessionType(tipo, limiar.secondsPerKm);
-            if (ritmo) update.plannedPace = ritmo;
-            // The prose describes the session it used to be; it is written
-            // again when the athlete opens it.
-            update.shortDescription = null;
-            update.warmup = null;
-            update.mainSet = null;
-            update.cooldown = null;
-            // DbNull, not null: for a Json column the two are different values,
-            // and only one of them is an empty column.
-            update.steps = Prisma.DbNull;
-          }
-          if (adj.distanceMultiplier && session.plannedDistance)
-            update.plannedDistance = Math.round(session.plannedDistance * adj.distanceMultiplier * 10) / 10;
-          if (adj.durationMultiplier && session.plannedDuration)
-            update.plannedDuration = Math.round(session.plannedDuration * adj.durationMultiplier);
-          if (Object.keys(update).length > 0)
+          if (!session) continue;
+          const update = updateForAdjustment(adj, session, limiar.secondsPerKm);
+          if (update)
             await prisma.trainingSession.update({ where: { id: adj.sessionId }, data: update });
         }
 
