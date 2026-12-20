@@ -99,10 +99,14 @@ const CAPTURAS: Captura[] = [
   },
   {
     ficheiro: "17-analise-do-treino", url: `/dashboard/session/${SESSAO_FEITA}`,
-    mostra: "o que o treinador escreveu sobre o treino, por baixo dos números",
-    // Enquadra a partir dos números reais, para a captura mostrar o que a
-    // análise está a ler e não só o texto solto.
-    antes: rolarAte("/Atividade realizada/i", 40),
+    mostra: "o que o treinador escreveu sobre o treino",
+    // Enquadrada na própria análise, e não a partir de "Atividade realizada"
+    // acima dela. Essa moldura apanhava as barras de zonas no mesmo ecrã, e as
+    // barras vêm da Strava enquanto a análise usa as zonas desta app: a mesma
+    // corrida aparecia como "Z4 70%" na barra e "Z3" no texto, três centímetros
+    // abaixo. Enquanto isso não estiver resolvido, uma captura com as duas
+    // coisas faz a análise parecer errada quando quem está errado é o gráfico.
+    antes: rolarAte("/^Análise do treino$/", 110),
     espera: 900,
   },
   { ficheiro: "11-ligacoes", url: "/dashboard/profile/ligacoes", mostra: "Strava, Intervals.icu e Garmin" },
