@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { getStravaAuthUrl, refreshStravaToken, STRAVA_STATE_COOKIE } from "@/lib/strava";
+import { getStravaAuthUrl, refreshStravaToken, STRAVA_AUTH, STRAVA_STATE_COOKIE } from "@/lib/strava";
 import { prisma } from "@/lib/prisma";
 import * as Sentry from "@sentry/nextjs";
 import { getSessionUserId } from "@/lib/session";
@@ -64,7 +64,7 @@ export async function DELETE() {
         : null;
     }
     if (token) {
-      const res = await fetch("https://www.strava.com/oauth/deauthorize", {
+      const res = await fetch(`${STRAVA_AUTH}/deauthorize`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });

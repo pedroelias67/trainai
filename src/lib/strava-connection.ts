@@ -6,7 +6,7 @@
 // or the admin — could tell that from a week of not running.
 
 import { prisma } from "@/lib/prisma";
-import { refreshStravaToken, StravaAuthError } from "@/lib/strava";
+import { refreshStravaToken, StravaAuthError, STRAVA_API } from "@/lib/strava";
 
 /** Refresh this far ahead of expiry, so a token cannot lapse halfway through a sync. */
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
@@ -98,7 +98,7 @@ export async function checkStravaConnection(athleteId: string): Promise<{ ok: bo
   });
   try {
     const token = await getValidStravaToken(athlete);
-    const res = await fetch("https://www.strava.com/api/v3/athlete", {
+    const res = await fetch(`${STRAVA_API}/athlete`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.status === 401) throw new StravaAuthError(401);

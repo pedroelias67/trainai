@@ -2,8 +2,22 @@
 
 import { formatPacePerKm } from "./format";
 
-const STRAVA_API = "https://www.strava.com/api/v3";
-const STRAVA_AUTH = "https://www.strava.com/oauth";
+/**
+ * Where the Strava API lives. Exported so there is ONE place to change.
+ *
+ * Strava is moving the base URL to https://v3.api.strava.com in early 2027 —
+ * no date announced yet. Do NOT move before they say it is available: they
+ * first announced https://api-v3.strava.com for 4 January 2027 and then
+ * withdrew both the host and the date, so anyone who migrated early migrated
+ * to a host that will never exist. They promised a longer window once the real
+ * date is confirmed.
+ *
+ * These constants were not exported, and three call sites wrote the address by
+ * hand instead. A grep for the constant alone would have missed two of them,
+ * and a half-done migration fails at runtime, not at build.
+ */
+export const STRAVA_API = "https://www.strava.com/api/v3";
+export const STRAVA_AUTH = "https://www.strava.com/oauth";
 
 /** Holds the OAuth state between sending the athlete to Strava and their return. */
 export const STRAVA_STATE_COOKIE = "strava_oauth_state";

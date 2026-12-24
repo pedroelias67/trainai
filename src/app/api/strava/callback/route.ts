@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { exchangeStravaCode, STRAVA_STATE_COOKIE } from "@/lib/strava";
+import { exchangeStravaCode, STRAVA_API, STRAVA_STATE_COOKIE } from "@/lib/strava";
 import { stravaId } from "@/lib/strava-ids";
 import { getSessionUserId } from "@/lib/session";
 
@@ -62,7 +62,7 @@ async function subscribeStravaWebhook() {
     const callbackUrl = `${process.env.NEXTAUTH_URL}/api/strava/webhook`;
     const verifyToken = process.env.STRAVA_WEBHOOK_VERIFY_TOKEN ?? "trainai_webhook";
 
-    await fetch("https://www.strava.com/api/v3/push_subscriptions", {
+    await fetch(`${STRAVA_API}/push_subscriptions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
